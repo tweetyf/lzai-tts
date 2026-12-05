@@ -224,3 +224,7 @@ __marimo__/
 
 *.wav
 *.safetensors
+*.npz
+*.npy
+*.pt
+models/runs

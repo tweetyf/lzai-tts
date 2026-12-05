@@ -4,15 +4,16 @@
   ~/torch_env/bin/python scripts/make_teacher_corpus.py --texts data/seed_texts_100.txt
 
 Writes (resume-safe; rerun to continue):
-  data/wav/{id}.wav        teacher audio (24 kHz)
-  data/corpus/{id}.npz     codes uint16 (16, T) raw
-  data/corpus.jsonl        one record per completed item
+  {out}/wav/{id}.wav        teacher audio (24 kHz)
+  {out}/corpus/{id}.npz     codes uint16 (T, 16) raw, frame-first
+  {out}/corpus.jsonl        one record per completed item
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -21,13 +22,23 @@ import numpy as np
 import soundfile as sf
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+# everything (Libra weights + tokenizer) is already cached locally; skip HF metadata
+# round-trips so flaky Wi-Fi captive portals can't break long corpus runs.
+if "--online" not in sys.argv:
+    os.environ.setdefault("HF_HUB_OFFLINE", "1")
+    os.environ.setdefault("TRANSFORMERS_OFFLINE", "1")
+
 from nano import tokenizer as nano_tok  # noqa: E402
+
+# raw teacher corpus (wavs + codes, 10s of GB at scale) lives on the big drive
+DEFAULT_CORPUS = "/run/media/pi/Data2/datasets-tts/corpus-libra-tts"
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--texts", required=True, help="one sentence per line")
-    ap.add_argument("--out-dir", default="data")
+    ap.add_argument("--out-dir", default=DEFAULT_CORPUS if os.path.isdir(DEFAULT_CORPUS) else "data")
     ap.add_argument("--voice", default="nina")
     ap.add_argument("--style", default="")
     ap.add_argument("--limit", type=int, default=0)
@@ -37,6 +48,7 @@ def main() -> None:
     ap.add_argument("--tokenizer-dir", default="")
     ap.add_argument("--backend", default="cuda", choices=["auto", "cuda", "onnx"])
     ap.add_argument("--no-compile", action="store_true")
+    ap.add_argument("--online", action="store_true", help="allow HF hub network calls")
     args = ap.parse_args()
 
     texts = [l.strip() for l in open(args.texts) if l.strip()]
@@ -80,14 +92,14 @@ def main() -> None:
             audio = np.asarray(tts.synthesize(text, **kw), dtype=np.float32)
             wav_path = out / "wav" / f"{cid}.wav"
             sf.write(wav_path, audio, 24000)
-            codes = nano_tok.encode_to_codes(tok, str(wav_path))  # (16,T) raw uint16
+            codes = nano_tok.encode_to_codes(tok, str(wav_path))  # (T,16) raw uint16
             npz_path = out / "corpus" / f"{cid}.npz"
             np.savez_compressed(npz_path, codes=codes.astype(np.uint16))
             if args.no_wav:
                 wav_path.unlink()
             rec = {"id": cid, "text": text,
                    "npz": f"corpus/{cid}.npz", "wav": f"wav/{cid}.wav",
-                   "n_frames": int(codes.shape[1]), "audio_s": round(len(audio) / 24000, 2)}
+                   "n_frames": int(codes.shape[0]), "audio_s": round(len(audio) / 24000, 2)}
             f.write(json.dumps(rec, ensure_ascii=False) + "\n")
             f.flush()
             n_new += 1

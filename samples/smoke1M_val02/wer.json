@@ -1,0 +1,65 @@
+{
+ "wer": 1.0,
+ "rows": [
+  {
+   "id": "t00033",
+   "wer": 1.0909,
+   "ref_words": 11,
+   "hyp": "mmh hmm swam i'm blind we met mum and mmm from aforcer"
+  },
+  {
+   "id": "t00005",
+   "wer": 1.0,
+   "ref_words": 13,
+   "hyp": "i'm so sorry"
+  },
+  {
+   "id": "t00049",
+   "wer": 1.0,
+   "ref_words": 12,
+   "hyp": "thanks for watching"
+  },
+  {
+   "id": "t00051",
+   "wer": 1.0,
+   "ref_words": 12,
+   "hyp": "mmm mmhmm"
+  },
+  {
+   "id": "t00053",
+   "wer": 1.0,
+   "ref_words": 11,
+   "hyp": ""
+  },
+  {
+   "id": "t00061",
+   "wer": 1.0,
+   "ref_words": 16,
+   "hyp": "mmm m m m m but nothing in my phone first"
+  },
+  {
+   "id": "t00062",
+   "wer": 1.0,
+   "ref_words": 13,
+   "hyp": "mmm mmm mmmm mmm mmm mmm sssssssssssssssssss"
+  },
+  {
+   "id": "t00065",
+   "wer": 1.0,
+   "ref_words": 11,
+   "hyp": "mmmmmm mmmmmm"
+  },
+  {
+   "id": "t00097",
+   "wer": 1.0,
+   "ref_words": 14,
+   "hyp": "i'm not sure if i'm going to do that"
+  },
+  {
+   "id": "t00038",
+   "wer": 0.9167,
+   "ref_words": 12,
+   "hyp": "hmm that must have been the thing for thures"
+  }
+ ]
+}

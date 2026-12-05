@@ -1,0 +1,65 @@
+{
+ "wer": 1.176,
+ "rows": [
+  {
+   "id": "t00005",
+   "wer": 1.7692,
+   "ref_words": 13,
+   "hyp": "this is a lot of me from running and i'm tired of it that's the best piece of cutting edge on the moon but"
+  },
+  {
+   "id": "t00097",
+   "wer": 1.5714,
+   "ref_words": 14,
+   "hyp": "you know i don't know what this is it's terrible the answer to him i don't know what but like i cannot flap"
+  },
+  {
+   "id": "t00049",
+   "wer": 1.3333,
+   "ref_words": 12,
+   "hyp": "she tired me thought i heard the themes of the pride i made for the future"
+  },
+  {
+   "id": "t00062",
+   "wer": 1.1538,
+   "ref_words": 13,
+   "hyp": "they found a key under a flower pot that had not been moved since spring"
+  },
+  {
+   "id": "t00033",
+   "wer": 1.0909,
+   "ref_words": 11,
+   "hyp": "maybe the only thing that keep us so and so have it"
+  },
+  {
+   "id": "t00038",
+   "wer": 1.0,
+   "ref_words": 12,
+   "hyp": "morning light turns the kitchen of our pale gold for 20 minutes"
+  },
+  {
+   "id": "t00051",
+   "wer": 1.0,
+   "ref_words": 12,
+   "hyp": "the bridge grounds when the tracks cross it slowly at dawn"
+  },
+  {
+   "id": "t00053",
+   "wer": 1.0,
+   "ref_words": 11,
+   "hyp": "old photographs smell like attic dust and something sweet"
+  },
+  {
+   "id": "t00065",
+   "wer": 0.9091,
+   "ref_words": 11,
+   "hyp": "the postman stopped to admire the roses growing over the fence"
+  },
+  {
+   "id": "t00061",
+   "wer": 0.875,
+   "ref_words": 16,
+   "hyp": "he repaired the croft tower ladder round by patient rung"
+  }
+ ]
+}

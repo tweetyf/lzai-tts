@@ -1,12 +1,17 @@
 """NanoTTS: parameter-budgeted AR transformer over codec frames.
 
-Sequence: [BOS] phoneme-chars [SEP] | frame_0 frame_1 ... (audio part).
-Each frame = one code per modeled group; unmodeled groups are filled with mean
-codes at decode time (nano/data.py computes them). Frame groups are predicted
-with conditionally-independent heads sharing one low-rank vocabulary table --
-that shared trick is what keeps a 100k-param model viable.
+Sequence: [PAD…] [BOS] phoneme-chars [SEP] | D_0 D_1 … — text is LEFT-padded to
+the fixed window LTEXT (nano/data.py) so SEP is always the last text position and
+audio rows always start at position LTEXT, identical in training and inference.
+Rows use the DELAY PATTERN (row p holds code[p-g] in column g); SEP predicts
+row_0, row p predicts row p+1 — generation starts from text alone (empty audio
+prefix). Heads are one per modeled column, conditionally independent given the
+shared hidden state (the delay is what makes that assumption sound);
+unmodeled groups are filled with mean codes at decode time. Heads share one
+low-rank vocabulary table -- that shared trick is what keeps a 100k-param
+model viable.
 
-Audio ids: 0 = EOS; raw codes are shifted by +1 during data prep (nano.data).
+Audio ids: 0 = EOS, 1 = DPAD, raw code c stored as c+2 (nano.data).
 """
 
 from __future__ import annotations
@@ -56,12 +61,13 @@ class VariantSpec:
     groups: int
 
 
-# ladder from PLAN.md
+# ladder from PLAN.md — all variants model groups 0-3 (oracle WER experiment:
+# <4 groups is not intelligible, 4+ gives 0% oracle WER; rank absorbs the budget)
 VARIANTS: dict[str, VariantSpec] = {
-    "nano100k": VariantSpec(64, 2, 4, 1, 128, 16, 1),
-    "nano300k": VariantSpec(96, 3, 6, 2, 256, 32, 1),
-    "nano1M": VariantSpec(96, 5, 6, 2, 384, 64, 1),
-    "nano3M": VariantSpec(192, 6, 8, 4, 512, 128, 4),
+    "nano100k": VariantSpec(64, 2, 4, 1, 128, 8, 4),
+    "nano300k": VariantSpec(96, 3, 6, 2, 256, 16, 4),
+    "nano1M": VariantSpec(96, 6, 6, 2, 384, 32, 4),
+    "nano3M": VariantSpec(192, 6, 8, 4, 512, 64, 4),
 }
 
 
@@ -113,8 +119,9 @@ class GQA(nn.Module):
     def forward(self, x, cos, sin, mask):
         B, T, _ = x.shape
         q = self.q(x).view(B, T, self.h, self.hd).transpose(1, 2)
-        k = self.k(x).view(B, T, self.kv, self.hd).repeat_interleave(self.h // self.kv, 1).transpose(1, 2)
-        v = self.v(x).view(B, T, self.kv, self.hd).repeat_interleave(self.h // self.kv, 1).transpose(1, 2)
+        reps = self.h // self.kv
+        k = self.k(x).view(B, T, self.kv, self.hd).repeat_interleave(reps, dim=2).transpose(1, 2)
+        v = self.v(x).view(B, T, self.kv, self.hd).repeat_interleave(reps, dim=2).transpose(1, 2)
         q, k = apply_rope(q, cos, sin), apply_rope(k, cos, sin)
         y = F.scaled_dot_product_attention(q, k, v, is_causal=True, dropout_p=self.drop.p if self.training else 0.0)
         return self.o(y.transpose(1, 2).reshape(B, T, -1))
@@ -160,55 +167,78 @@ class NanoTTS(nn.Module):
         return torch.einsum("btgr,grd->btd", e, self.av_in[: codes.shape[2]])
 
     def forward(self, text: torch.Tensor, audio: torch.Tensor):
-        """text: (B, Lt) ids; audio: (B, Ta, G) frame ids (input side). Returns
-        logits list per group, each (B, Ta, n_codes[g])."""
+        """text: (B, Lt) ids; audio: (B, Ta, G) frame ids (input side, may be Ta=0).
+        Returns logits list per group, each (B, Lt+Ta, n_codes[g]) — every position
+        predicts the NEXT audio frame (SEP position predicts frame_0)."""
         xt = self.emb_text(text)
         xa = self.embed_audio(audio)
         x = torch.cat([xt, xa], dim=1)
         cos, sin = rope_tables(self.cfg, x.device)
         for blk in self.blocks:
             x = blk(x, cos, sin, None)
-        h = self.norm(x)[:, text.shape[1] :]      # audio positions only
+        h = self.norm(x)
         outs = []
         for g in range(self.cfg.groups):
-            z = h @ self.av_out[g]                 # (B, Ta, rank)
+            z = h @ self.av_out[g]                 # (B, L, rank)
             lo = int(self.group_offs[g])
             hi = lo + self.cfg.n_codes[g]
             outs.append(z @ self.emb_av.weight[lo:hi].T)
         return outs
 
-    def loss(self, text, audio_in, audio_tgt, smoothing=0.1):
+    def loss(self, text, audio_in, audio_tgt, text_tgt, smoothing=0.1):
+        """text_tgt: (B, Lt, G) ids, -100 everywhere except the SEP position
+        (which carries frame_0)."""
         outs = self.forward(text, audio_in)
+        lt = text.shape[1]
         total, ntok = 0.0, 0
         for g, logits in enumerate(outs):
-            tgt = audio_tgt[..., g]
-            total = total + F.cross_entropy(
-                logits.flatten(0, 1), tgt.flatten(0, 1), ignore_index=-100, label_smoothing=smoothing
-            )
-            ntok += int((tgt != -100).sum())
+            for lg, tgt in ((logits[:, :lt], text_tgt[..., g]),
+                            (logits[:, lt:], audio_tgt[..., g])):
+                total = total + F.cross_entropy(
+                    lg.flatten(0, 1), tgt.flatten(0, 1),
+                    ignore_index=-100, label_smoothing=smoothing,
+                )
+                ntok += int((tgt != -100).sum())
         return total / max(self.cfg.groups, 1), ntok
 
     @torch.no_grad()
     def sample(self, text: torch.Tensor, max_frames: int, temperature=0.7, top_k=50,
-               eos_id=0, seed: int | None = None):
-        """Greedy-ish AR over frames for one sequence (text shape (1, Lt))."""
+               eos_id=0, dpad_id=1, min_frames: int = 8, seed: int | None = None):
+        """AR over delay-pattern rows for one sequence (text shape (1, Lt));
+        starts from an empty audio prefix — SEP predicts row_0 (matches training).
+        Structurally masks impossible ids (DPAD once p >= col, EOS in columns
+        > 0, EOS anywhere before min_frames) and stops on column-0 EOS plus a
+        G-1 row flush (columns lag by one row each). Returns rows (1, S, G)."""
         g = self.cfg.groups
         gen = torch.Generator(device="cpu")
         gen.manual_seed(seed if seed is not None else 0)
         dev = text.device
-        audio = torch.zeros(1, 1, g, dtype=torch.long, device=dev)  # first frame input: pad/EOS frame
-        outs = []
-        for _ in range(max_frames):
-            outs_g = [o[0, -1] for o in self.forward(text, audio)]
+        audio = torch.zeros(1, 0, g, dtype=torch.long, device=dev)
+        rows: list[list[int]] = []
+        p, flush = 0, 0
+        while True:
+            outs_g = [o[0, -1] for o in self.forward(text, audio)]  # last position
             frame = []
-            for glog in outs_g:
+            for gi, glog in enumerate(outs_g):
                 lg = glog.float() / max(temperature, 1e-5)
+                if p >= gi:
+                    lg[dpad_id] = -1e9          # DPAD only valid while p < col index
+                if gi > 0 or p < min_frames:
+                    lg[eos_id] = -1e9           # EOS is a column-0, late-only event
                 if top_k:
-                    lg = torch.where(lg >= lg.topk(min(top_k, lg.numel())).values.min(), lg, lg.new_full((), -1e9))
-                p = torch.softmax(lg, -1).cpu()
-                frame.append(torch.multinomial(p, 1, generator=gen).item())
-            if frame[0] == eos_id:
+                    k = min(top_k, lg.numel())
+                    lg = torch.where(lg >= lg.topk(k).values.min(), lg, lg.new_full((), -1e9))
+                p_ = torch.softmax(lg, -1).cpu()
+                frame.append(torch.multinomial(p_, 1, generator=gen).item())
+            rows.append(frame)
+            audio = torch.cat([audio, torch.tensor([frame], device=dev).unsqueeze(0)], dim=1)  # (1,1,G)
+            p += 1
+            if flush:
+                flush -= 1
+                if not flush:
+                    break
+            elif frame[0] == eos_id:
+                flush = g - 1                   # let lagging columns emit final frames
+            elif p >= max_frames:
                 break
-            outs.append(frame)
-            audio = torch.cat([audio, torch.tensor([[frame]], device=dev)], dim=1)
-        return torch.tensor(outs, dtype=torch.long).unsqueeze(0) if outs else torch.zeros(1, 0, g, dtype=torch.long)
+        return torch.tensor(rows, dtype=torch.long).unsqueeze(0)

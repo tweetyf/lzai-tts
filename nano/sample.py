@@ -17,6 +17,7 @@ import torch
 
 from . import text as nano_text
 from . import tokenizer as nano_tok
+from .data import LTEXT
 from .model import NanoTTS
 
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
@@ -47,12 +48,16 @@ def main() -> None:
     ap.add_argument("--cap-factor", type=float, default=1.5, help="length cap = factor * cps_prior frames")
     args = ap.parse_args()
 
-    texts = []
+    # items: (id, text). --texts-file lines may be "id<TAB>text" (e.g. a subset of
+    # data/refs.tsv) or bare text; --text gets id "custom".
+    items = []
     if args.text:
-        texts.append(args.text)
+        items.append(("custom", args.text))
     if args.texts_file:
-        texts += [l.strip() for l in open(args.texts_file) if l.strip()]
-    if not texts:
+        for i, line in enumerate(filter(str.strip, open(args.texts_file))):
+            cid, _, txt = line.partition("\t")
+            items.append((cid, txt) if txt else (f"t{i:03d}", cid))
+    if not items:
         raise SystemExit("--text or --texts-file required")
 
     model, cfg, vocab = load_model(args.ckpt)
@@ -69,29 +74,40 @@ def main() -> None:
 
     out = Path(args.out_dir)
     out.mkdir(parents=True, exist_ok=True)
-    for i, text in enumerate(texts):
+    for i, (cid, text) in enumerate(items):
         ph = nano_text.phonemes(text)
         unk = [c for c in ph if c not in char2id]
         if unk:
             print(f"  note: {i:02d} drops unknown phones {set(unk)}")
         ids = torch.tensor([1] + [char2id[c] for c in ph if c in char2id] + [2], dtype=torch.long)
-        if not ids.numel():
+        if not ids.numel() or ids.numel() > LTEXT:
+            print(f"  note: {cid} skipped (text window {ids.numel()})")
             continue
-        max_frames = int(args.cap_factor * (len(ph) / max(cps, 0.5)) * 12.5 / 12.5 * 12.5) + 12
+        # left-pad exactly like training collate: SEP must land at position LTEXT-1
+        ids = torch.cat([torch.zeros(LTEXT - ids.numel(), dtype=torch.long), ids])
+        max_frames = int(args.cap_factor * (len(ph) / max(cps, 0.5)) * 12.5) + 12
         with torch.no_grad():
-            frames = model.sample(ids.to(DEVICE).unsqueeze(0), min(max_frames, 150),
-                                  args.temperature, args.top_k, seed=args.seed + i)  # (1,T,G) shifted
-        T = frames.shape[1]
-        grid = np.tile(mean_codes, (T, 1)) if T else np.zeros((0, 16), np.uint16)
-        if T:
-            f = frames[0].cpu().numpy() - 1  # back to raw
-            for g in range(cfg.groups):
-                grid[:, g] = np.clip(f[:, g], 0, None).astype(np.uint16)
-        cid = f"t{i:03d}"
-        np.savez(out / f"{cid}.npz", codes=grid.T.astype(np.uint16))
+            grid_D = model.sample(ids.to(DEVICE).unsqueeze(0), min(max_frames, 150),
+                                  args.temperature, args.top_k,
+                                  min_frames=max(8, int(max_frames * 0.35)),
+                                  seed=args.seed + i)[0].cpu().numpy()
+        # un-delay: generated row p held code[p-g] in column g; true length = first
+        # EOS in column 0. Unmodeled groups (and invalid slots) keep mean codes.
+        S = grid_D.shape[0]
+        eos0 = np.where(grid_D[:, 0] == 0)[0]
+        T = min(int(eos0[0]) if eos0.size else S, S)
+        grid = np.tile(mean_codes, (T, 1)).astype(np.uint16) if T else np.zeros((0, 16), np.uint16)
+        for g in range(cfg.groups):
+            col = np.pad(grid_D[g : g + T, g], (0, max(g + T - S, 0)), constant_values=0)
+            code = col.astype(np.int32) - 2          # EOS/DPAD -> negative -> mean
+            vals = np.full(T, mean_codes[g], np.uint16)
+            ok = np.where(code >= 0)[0]
+            vals[ok] = code[ok].astype(np.uint16)
+            grid[:, g] = vals
+        np.savez(out / f"{cid}.npz", codes=grid.astype(np.uint16))  # (T,16)
         if tok is not None and T:
             try:
-                wav, sr = nano_tok.decode_to_wav(tok, grid.T)
+                wav, sr = nano_tok.decode_to_wav(tok, grid)
                 sf.write(out / f"{cid}.wav", wav, sr)
                 print(f"{cid}: {len(wav)/sr:.1f}s  ({T} frames)  '{text[:48]}...'" if len(text) > 48 else f"{cid}: {len(wav)/sr:.1f}s '{text}'")
             except Exception as e:

@@ -1,0 +1,101 @@
+{
+ "wer": 0.08673469387755102,
+ "rows": [
+  {
+   "id": "t00015",
+   "wer": 0.3571,
+   "ref_words": 14,
+   "hyp": "they save the every coin in a coffee tend first summer by the sea"
+  },
+  {
+   "id": "t00003",
+   "wer": 0.25,
+   "ref_words": 12,
+   "hyp": "reem tapped against the pent while they played cards by lancer light"
+  },
+  {
+   "id": "t00014",
+   "wer": 0.1538,
+   "ref_words": 13,
+   "hyp": "snow began to fall on a lake each freight dissolving on the ice"
+  },
+  {
+   "id": "t00001",
+   "wer": 0.1429,
+   "ref_words": 14,
+   "hyp": "she kept a small jar of sea glass on the window sill above her desk"
+  },
+  {
+   "id": "t00011",
+   "wer": 0.1,
+   "ref_words": 10,
+   "hyp": "her bicycle bow could be heard from three streets away"
+  },
+  {
+   "id": "t00008",
+   "wer": 0.0833,
+   "ref_words": 12,
+   "hyp": "the quiet dog followed us home and refused to leave the porch"
+  },
+  {
+   "id": "t00009",
+   "wer": 0.0833,
+   "ref_words": 12,
+   "hyp": "the map showed a road that had not existed for 50 years"
+  },
+  {
+   "id": "t00013",
+   "wer": 0.0833,
+   "ref_words": 12,
+   "hyp": "the bakery opens at 5 and the smell reaches the corner first"
+  },
+  {
+   "id": "t00002",
+   "wer": 0.0769,
+   "ref_words": 13,
+   "hyp": "he counted the stats to the old lighthouse twice just to be sure"
+  },
+  {
+   "id": "t00000",
+   "wer": 0.0,
+   "ref_words": 13,
+   "hyp": "the morning train was late again but nobody on the platform seemed surprised"
+  },
+  {
+   "id": "t00004",
+   "wer": 0.0,
+   "ref_words": 10,
+   "hyp": "my grandfather could name every bird that visited his garden"
+  },
+  {
+   "id": "t00005",
+   "wer": 0.0,
+   "ref_words": 13,
+   "hyp": "the letter arrived on a tuesday folded twice and sealed with blue wax"
+  },
+  {
+   "id": "t00006",
+   "wer": 0.0,
+   "ref_words": 13,
+   "hyp": "nobody remembers who planted the pear tree at the edge of the field"
+  },
+  {
+   "id": "t00007",
+   "wer": 0.0,
+   "ref_words": 12,
+   "hyp": "we left before sunrise so the drive would be cool and empty"
+  },
+  {
+   "id": "t00010",
+   "wer": 0.0,
+   "ref_words": 12,
+   "hyp": "some days the library is the warmest place in the whole town"
+  },
+  {
+   "id": "t00012",
+   "wer": 0.0,
+   "ref_words": 11,
+   "hyp": "he learned to swim in the quarry behind the abandoned mill"
+  }
+ ]
+}

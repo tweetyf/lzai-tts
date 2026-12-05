@@ -30,43 +30,54 @@ infrastructure — the same convention HF's model table uses for small TTS compa
 
 ## Architecture (nano)
 
-AR transformer over **frames** (12.5 frames/s). Sequence = `[BOS] phonemes [SEP] frames…`.
-Each frame = one code per modeled codebook group; prediction is **frame-parallel,
-conditionally-independent heads** (group 0 first; groups 1–3 optional heads). Unmodeled
-groups 4–15 are filled at decode time with per-group **mean codes** from the training corpus.
-The frozen tokenizer decoder turns the 16×T grid into 24 kHz audio.
+AR transformer over **delay-pattern rows** (12.5 rows/s; MusicGen-style). Sequence =
+`[BOS] phonemes [SEP] D_0 D_1 …`; SEP predicts row 0, row p predicts row p+1, so
+generation starts from text alone. Each row = one code per modeled column with
+**conditionally-independent heads** — the delay (column g lags by g rows) is what
+makes that assumption sound: column 1 is predicted after seeing column 0 of the
+same frame, etc. All variants model **columns/groups 0–3**; groups 4–15 are filled
+at decode time with per-group **mean codes** from the training corpus. The frozen
+tokenizer decoder turns the (T,16) grid into 24 kHz audio.
 
-Token space: chars/phones have their own table; audio vocab per group = observed max code
-**+ 1 (EOS=0, codes shifted by +1)** — note the tokenizer's *first* quantizer may be a
-"semantic" codebook of size 4096 while the rest are 2048; we **auto-detect vocab from the
-corpus** instead of trusting configs.
+Why 4 groups: measured oracle (teacher codes 0..n-1 kept, rest mean-filled, decode+ASR):
+n=1 → 85% WER ("The The The…"), n=3 → 38%, **n=4 → 0%**, flat above. Group-0-only
+("phase 1" in the first draft of this plan) is not viable.
 
-Shared low-rank vocabulary interface (input table `(V·g)×r`, per-group in/out adapters) is
-what makes even 100k possible; at 1M it costs ~30% of the budget instead of ~90%.
+Token space: chars/phones have their own table; audio ids per group: **0 = EOS,
+1 = DPAD (delay pad), raw code c → c+2**; vocab size auto-detected from the corpus
+(all groups saturate at the real 2048-code codebooks). Shared low-rank vocabulary
+interface (input table `(ΣV_g)×r`, per-group in/out adapters) is what makes even
+100k possible; rank is the main budget knob once groups are fixed.
 
-Variant ladder (params are checked and printed at startup, adjusted once vocab is known):
+Variant ladder (params measured at vocab 4×2050, verified at startup):
 
-| variant | d | layers | heads/kv | ffn | emb rank | groups |
-|---|---|---|---|---|---|---|
-| nano100k | 64 | 2 | 4/1 | 128 | 16 | 1 |
-| nano300k | 96 | 3 | 6/2 | 256 | 32 | 1 |
-| nano1M | 96 | 5 | 6/2 | 384 | 64 | 1 |
-| nano3M | 192 | 6 | 8/4 | 512 | 128 | 4 |
+| variant | d | layers | heads/kv | ffn | emb rank | groups | params |
+|---|---|---|---|---|---|---|---|
+| nano100k | 64 | 2 | 4/1 | 128 | 8 | 4 | 0.126M |
+| nano300k | 96 | 3 | 6/2 | 256 | 16 | 4 | 0.370M |
+| nano1M | 96 | 6 | 6/2 | 384 | 32 | 4 | 0.882M |
+| nano3M | 192 | 6 | 8/4 | 512 | 64 | 4 | 2.477M |
 
-Training: AdamW, cosine LR with warmup, label smoothing 0.1, fp32, CE on frame positions.
-Sampling: temperature + top-k, **EOS + length cap** `1.5 × (chars / 13.8 cps) × 12.5` (the
-13.8 cps constant is taken from Libra's own config.json for English).
+Training: AdamW, cosine LR with warmup, label smoothing 0.1, fp32, CE on rows
+(text part: only SEP carries a target). Sampling: temperature + top-k with
+**structural masking** (no DPAD once in-range, no EOS in columns > 0, no EOS
+before ~35% of the length cap), stop on **column-0 EOS + 3-row flush**; hard cap
+`1.5 × (phones / cps) × 12.5 + 12` rows (cps auto-measured: 14.9 phones/s).
 
 ## Data pipeline
 
 ```
-text list ──Libra synth──> 24kHz wav ──Qwen3-TTS-Tokenizer-12Hz──> codes (16,T)
-   data/corpus.jsonl + data/corpus/*.npz  (resume-safe, keyed by id)
-python -m nano.data prepare   → vocab.json + mean_codes.npy + data/frames.pt + split.json
+text list ──Libra synth──> 24kHz wav ──Qwen3-TTS-Tokenizer-12Hz──> codes (T,16)
+   RAW corpus (big drive): /run/media/pi/Data2/datasets-tts/corpus-libra-tts
+     corpus.jsonl + corpus/*.npz + wav/    (resume-safe, keyed by id)
+   → python -m nano.data prepare → small artifacts in data/
+     (vocab.json, mean_codes.npy, frames.pt, split.json, refs.tsv)
 ```
 
 Text sources: `data/seed_texts_100.txt` (self-written, smoke tests); scale-up: LJSpeech
-metadata transcripts (~13k sentences → ~30–35 h teacher audio) or any clean English corpus.
+metadata transcripts (~13k sentences → ~30–35 h teacher audio ≈ 10–15 GB raw) or any
+clean English corpus. Override the raw root with `--out-dir` / `--corpus-dir` /
+`CORPUS_DIR` env var if the drive is not mounted.
 
 ## Phases
 
@@ -118,3 +129,45 @@ samples/                      # listening samples (tracked)
 - 2026-12-05: Libra installed + benchmarked on GTX 970M (see report §7); 1M-param scope
   chosen over 100k after budget analysis; scaffold + P0/P1 scripts committed; tokenizer
   encoder downloaded.
+- 2026-12-05: raw teacher corpus relocated to `/run/media/pi/Data2/datasets-tts/corpus-libra-tts`
+  (916 GB drive, 774 GB free) per user; small artifacts stay in repo `data/`.
+- 2026-12-05: **P0 passed** — tokenizer encode/decode round-trip exact length
+  (`samples/roundtrip_tokenizer.wav`); codes are **(T,16) frame-first**, all 16 groups
+  max ≤2047 → vocab ≈2048/group (the 4096-semantic-codebook risk did not materialize).
+  espeak-ng via `espeakng-loader` ctypes (mode 0x02 = IPA). Train loop smoke-tested on
+  1 utterance; ladder measured at 0.09/0.30/0.88/3.09M params (nano1M spec → 6L, rank 128).
+  Corpus script defaults to `HF_HUB_OFFLINE=1` (captive-portal-proof; `--online` opt-out).
+- 2026-12-05: **P1 passed** — 100-sentence corpus synthesized+tokenized in 7 min onto the
+  big drive (`nano.data prepare`: 0.122 h kept, 43-phone vocab, cps 14.9).
+- 2026-12-05: **oracle group-count experiment rewrites phase 1**: WER vs modeled groups
+  1/2/3/4 = 85/62/38/**0**% → ALL variants model groups 0–3 with the **delay pattern**;
+  mean-fill only groups 4–15. (Old g=1 runs/checkpoints superseded; ladder re-specced
+  to 0.126/0.370/0.882/2.477M via emb rank 8/16/32/64.)
+- 2026-12-05: **position-consistency bug found** — teacher-forced accuracy depended on batch
+  layout: batch16 CE 0.11/acc 1.000 vs batch1 CE 3.79/acc 0.415 on identical data (audio
+  RoPE positions drift with batch max text length; inference never matches). Fix: fixed
+  LTEXT=96 window (text padded to constant length; audio positions batch-invariant and
+  identical at inference). Overfit WER was 104% (greedy too) before the fix → retraining.
+- 2026-12-07: **diagnostic confirms data-bound regime** — nano1M 45k steps on 90 utts: val g0 CE
+  6.80→5.91 (12k→45k), frame_acc 0.30, held-out WER 117% at temp 0.2: more compute deepens
+  memorization, not generalization. 0.11 h of audio is the wall; corpus is the fix (in flight:
+  LJSpeech synthesis 9/min — longer utterances than the toy 100 — ETA ~13 h). Also: train.py
+  now writes loss_log/eval_log TSVs + loss.png on every checkpoint save.
+- 2026-12-05: **P4 smoke ladder run** (90-utt corpus, 3000 ep, held-out WER): all variants
+  ~100% WER at temperature 0.7 while overfit16 was 8.67% at 0.2 — two causes, both real:
+  (a) decoding temp (small AR models ramble at 0.7; eval_run.sh now uses 0.2), (b) pure
+  memorization: 0.12 h audio is ~nothing for a codec LM (val frame_acc ~0.29, g0 CE 6.8 vs
+  7.63 uniform). Verdict: the ladder cannot differentiate until the corpus grows; next step
+  is the ~13k-sentence corpus, then rerun. (Diagnosis: train-utt WER vs val-utt WER at 0.2.)
+- 2026-12-05: **P2 passed** — overfit16 free-run sampling reaches **WER 8.67%** (11/16 utts
+  ≤ 15%, several perfect) after fixing the alignment: right-padding still let phoneme→audio
+  RoPE distances vary with text length while inference saw none of it; **left-padding**
+  (SEP last, right-aligned local context) fixed it. Teacher-forced g0 CE 0.11/acc 1.000 now
+  identical at batch 16 and 1. Residual WER = acoustic ambiguity (4/16 groups modeled, mean
+  fill), not drift. Fitting runs at rank 32/dropout 0 to isolate exposure bias — default
+  nano100k (rank 8) to be measured on the ladder.
+- 2026-12-05: three real bugs found+fixed: GQA repeat on the wrong axis; frame_0 never
+  predicted from text (→ SEP predicts row 0, empty-prefix generation); frame-sync heads
+  drifting → delay pattern + structural EOS/DPAD masking + col-0-EOS+flush stop rule.
+  Overfit16: t000 reproduces at **WER 0%** (teacher-forced acc 1.0); t001/t002 still
+  underfit-drifting → 50k-step fit run in flight.

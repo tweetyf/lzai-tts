@@ -14,7 +14,8 @@ evaluated on a 100k → 3M parameter scaling ladder.
 ```
 nano/       model + train + sample + eval (phonemes, tokenizer wrapper, data prep)
 scripts/    teacher corpus builder, tokenizer round-trip test, libra RTF bench
-data/       corpus artifacts (seed texts tracked; generated data gitignored)
+data/       training artifacts (seed texts + vocab/splits tracked; heavy stuff gitignored)
+/run/media/pi/Data2/datasets-tts/corpus-libra-tts   ← raw teacher corpus (wavs + codes)
 models/     tokenizer download + training runs (gitignored)
 samples/    listening samples (tracked)
 ```
@@ -29,5 +30,6 @@ cd ~/Projects/lzai-tts
 ~/torch_env/bin/python -m nano.train --variant nano100k --overfit 16   # P2 gate
 ~/torch_env/bin/python -m nano.train --variant nano1M --epochs 20      # P3
 ~/torch_env/bin/python -m nano.sample --ckpt models/runs/nano1M/best.pt --text "Hello there."
+bash scripts/eval_run.sh models/runs/nano1M_g4_smoke/best.pt nano1M   # held-out WER
 ~/torch_env/bin/python -m nano.eval_wer --gen-dir samples/nano1M --refs data/refs.tsv
 ```
