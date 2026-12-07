@@ -194,6 +194,65 @@ recipe survives.
 
 ---
 
+## Q5. sanoTTS ships an iSTFT decoder, we ship the Qwen3-TTS codec decoder — what's the fundamental difference?
+
+Two axes: **what the interface between "model" and "audio" is made of**, and **where the
+learn/physics boundary sits**.
+
+**Axis 1 — the input contract: discrete symbols vs. continuous spectrum.**
+
+| | Qwen3-TTS codec decoder (ours) | sanoTTS iSTFT decoder |
+|---|---|---|
+| Input | **16 streams of integer tokens** (12.5 frames/s × 16 groups × 2048-way codebook) | **Continuous feature map** — teacher's 192-d latent (piperlite), or mel-100 (nano lineage) |
+| Nature | a **lossy quantized bottleneck**: ~1,800 bit/s, hard information ceiling, fixed 80 ms timing grid | smooth and dense, essentially no bottleneck — every real value survives |
+| Consequence | anything that can *emit tokens* (our 0.88M LM, Libra's 307M LM, an LLM) drives it — "speech as text" | only something that can *regress* that exact latent/spectrum drives it — the interface is a contract with one teacher's geometry |
+
+This is the deep one. The codec decoder is the **synthesis half of an autoencoder**: its
+whole job is to *hallucinate the fine detail quantization threw away*, from 11 sampled
+bits per frame (trained adversarially, so "plausible" beats "exact"). The iSTFT vocoder
+is a **renderer**: given a nearly-complete spectrum it only reconstructs phase +
+resynthesizes. Much less to learn — and much less generality.
+
+**Axis 2 — learn vs. physics: iSTFT is free, exact math.**
+
+- iSTFT decoder: the network predicts ~N magnitudes (+ phase) per frame; the
+  spectrum→waveform step is the **fixed, parameter-free** inverse Fourier transform.
+  The basis functions (sinusoids) are *known physics*, so the learned part collapses to
+  47k–1M params — their harmonic+noise stack is literally learned excitation parameters
+  fed into classic signal synthesis.
+- Codec decoder: no fixed basis at all — *every* structural decision (frame rate,
+  codebook geometry, 1→1920 upsampling, fine texture) lives in weights. Hence 114M
+  params / ~680 MB doing the same job.
+
+So the trade is: **sanoTTS spends its parameter budget where physics is unknown (the
+LM-side prediction) and gets resynthesis for free; the codec route spends most of its
+budget on resynthesis and gets a trivially samplable LM interface in exchange.**
+
+**What each choice makes easy or hard:**
+
+1. *Codec route (us)*: LM target = cross-entropy over 2048 ids — samplable,
+   temperature-tunable, RL-able (Libra's GRPO), exposure-bias-attackable (delay
+   pattern), compactly storable. Sampling *is* stochastic, so fricatives/noise come
+   out naturally. Cost: a 680 MB infrastructure floor — nano's honest "tiny" claim is
+   3.4 MB model + 680 MB infrastructure.
+2. *iSTFT/latent route (sanoTTS)*: whole voice fits in 187 KB–9 MB, real-time on one
+   CPU thread / an ESP32. Cost: **regression to the mean** — the network predicts the
+   *expected* spectrum, and the mean of fricative noise is a dull whistle; that is
+   architectural, unfixable by training, hence their teacher-calibrated sibilant noise
+   injection patch. The codec route never has this problem: the decoder can't average,
+   the tokens already carry the choice. And the student is locked to one teacher's
+   latent space — why sanoTTS ships 1 voice/1 accent per model while Libra does
+   16×8×12 through the same frozen decoder.
+
+**The punchline connecting to our oracle experiment**: groups 0–3 carry all
+intelligibility, 4–15 mean-fill fine — i.e. most of the 16-stream contract is acoustic
+*texture*. sanoTTS, from the opposite direction, kept exactly that information
+(spectral envelope + excitation) and synthesized the texture classically. Same
+conclusion, opposite constructions: **below ~2M parameters, paying 114M params to
+discretize-and-rebuild the texture is the wrong trade.**
+
+---
+
 ## One-sentence summary of it all
 
 The system is one idea at three scales — **predicting the next step under a fixed
