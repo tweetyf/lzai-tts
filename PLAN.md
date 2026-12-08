@@ -126,6 +126,21 @@ samples/                      # listening samples (tracked)
 
 ## Log
 
+- 2026-12-08: **P4 flagship result (22 h corpus)** — nano1M from scratch, 322k steps total
+  (250k after a 72k-step user pause; ~21 h GPU wall). Final val: CE 4.519, g0 **1.146**,
+  g1 2.55, g2 3.07, g3 3.68, frame_acc 0.690, val ppl 92 — plateaued over the last ~8k steps
+  (two final evals identical to 0.0001), g0/g1/g2/g3 gradient confirms RVQ coarse→fine.
+  Held-out **free-run WER 35.61%** (50 utts, temp 0.2; `samples/big_nano1M/`). Diagnosis:
+  NOT length collapse — gen secs mean 6.9 / max 11.8 s vs LJSpeech ~10 s, only 3 utts <4 s;
+  errors are in-utterance substitutions (worst 10 utts: 50–79% WER). Progression: 117% (0.12 h)
+  → 35.6% (22 h) = corpus moved us 80+ pp, as the data-bound diagnosis predicted.
+  Verdict: teacher-forced g0 CE 1.15 (~3.2 bits/frame) but 35.6% WER free-run = the residual
+  is **exposure bias at 0.88M**, exactly the AR premium the case study (docs/CASE_STUDY_SANOTTS.md)
+  quantifies from the other side (sanoTTS: 0.92% WER at 201k NAR on ~same data).
+  Next levers, ranked: (1) listen test + ASR-reward rejection sampling (P5) — cheapest,
+  and GRPO-style polish is proven at 300M; (2) nano-NAR sibling predicting a frozen
+  decoder's latent instead of codes; (3) more steps = low value (val plateaued).
+
 - 2026-12-05: Libra installed + benchmarked on GTX 970M (see report §7); 1M-param scope
   chosen over 100k after budget analysis; scaffold + P0/P1 scripts committed; tokenizer
   encoder downloaded.

@@ -258,7 +258,8 @@ discretize-and-rebuild the texture is the wrong trade.**
 The system is one idea at three scales — **predicting the next step under a fixed
 position convention**: the codec compresses 40M samples/h into 1.6M codes/h; the
 0.88M-param LM learns P(next delay-row | text + past rows) in LLM style (val CE 7.63 =
-uniform, 3.97 = 3.7 bits of real prediction per audio code on unseen sentences); the
+uniform; at 22 h/322k steps: g0 1.15, g1 2.55, g2 3.07, g3 3.68 per group on unseen
+sentences); the
 frozen decoder turns rows back into waveform — so the only thing that must *learn*
 anything is the tiny LLM-shaped part, which is exactly what makes the WER-vs-parameter
 ladder the scientific heart of this project.
