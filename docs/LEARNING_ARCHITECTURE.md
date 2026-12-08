@@ -253,6 +253,72 @@ discretize-and-rebuild the texture is the wrong trade.**
 
 ---
 
+## Q6. What is WER and how do we measure it?
+
+**WER (Word Error Rate)** is the standard TTS *intelligibility* metric: what fraction of
+words does a mechanical listener get wrong when transcribing the generated audio?
+
+$$WER = \frac{S + D + I}{N}$$
+
+the minimum word edits (S=substitutions, D=deletions, I=insertions) between the ASR
+transcript and the reference text, over N reference words. It's Levenshtein distance at
+word level — the DP table in `nano/eval_wer.py`. I count double-sided: this is why WER
+can exceed 100% (our old 117% run rambled extra words).
+
+Our pipeline (`scripts/eval_run.sh` → `nano/eval_wer.py`):
+
+1. `nano.sample` free-runs the model on 50 held-out val sentences (`data/eval_texts.txt`).
+2. **faster-whisper base.en** (CPU int8, `language="english"`, beam 1) transcribes each
+   wav — whisper is the mechanical listener.
+3. Normalize both sides: lowercase, curly→straight apostrophes, all other punctuation
+   stripped — so casing/punctuation never count as errors.
+4. Headline number is **corpus-level**: total errors / total ref words (word-weighted,
+   e.g. 865 words across the 50 utts), not the mean of per-utt WERs.
+
+Caveats we treat as known (the sanoTTS eval-honesty lesson in practice):
+
+- **WER sees intelligibility, not quality/naturalness** — it literally cannot hear the
+  "fuzzy" complaint; a muffled but correctly-pronounced sentence scores ~0. UTMOS or
+  ears cover that axis; WER never will.
+- **Proxy of a proxy**: whisper base.en has its own errors (numbers-as-digits confusions)
+  — a floor of ~1–3% exists even for perfect audio, and *cross-paper comparisons need the
+  same judge* (Libra's 1.64% used Qwen3-ASR on Seed-TTS/CV3 sets, a different ruler).
+- What we actually rely on is **paired comparison**: same 50 sentences, same judge, same
+  normalization, only the model changes — deltas (117% → 35.6%) are trustworthy even when
+  the absolute is not.
+
+## Q7. Libra gets WER 1.64%, we got 35.6% — does scaling to 3M close the gap?
+
+Direction: almost certainly yes; magnitude: only a fraction of the gap. The gap is
+**three axes multiplied**, not one:
+
+| axis | us (nano1M) | Libra | ratio |
+|---|---|---|---|
+| params | 0.88M (Run B: 2.48M) | **307M** | 124× |
+| teacher data | 22 h | 9,000+ h | 400× |
+| polish | none | GRPO RL on ASR reward | the last ~10% |
+| init | scratch | SVD surgery from a 1.7B teacher | — |
+
+Plus the ruler differs: their 1.64% = Qwen3-ASR over Seed-TTS/CV3 test sets; our 35.6% =
+whisper base.en over 50 LJSpeech sentences. Only in-project paired numbers are
+trustworthy (Q6).
+
+Why the *direction* is near-certain: train≈val loss (zero overfit gap → capacity-starved),
+the best-of-4 oracle probe (35.6→27.9%, ruling out sampler-only causes), and WER lives
+entirely in groups 0–3 — exactly what extra capacity sharpens. Why the *magnitude* is
+sub-linear: the usual scaling law, roughly WER ∝ params^(−α) with α ≈ 0.3–0.5 in this
+regime — Run B's ×2.8 params buys ×~0.6, i.e. an honest expectation of **~22–30%**, not
+single digits; single digits would need ×30–100 params, which is out of reach on 4 GB
+VRAM. That's the same curvature the case study (docs/CASE_STUDY_SANOTTS.md) shows from
+sanoTTS's side: the frontier advances ~60× out in size.
+
+Decision rule attached to Run B: WER ~20–28% ⇒ capacity scaling confirmed → combine
+axes (bigger + 4× corpus + groups 8). WER barely moves (~33%+) ⇒ 22 h saturates what
+params can buy → the corpus becomes *the* justified lever. Either outcome kills one
+hypothesis — which is the point.
+
+---
+
 ## One-sentence summary of it all
 
 The system is one idea at three scales — **predicting the next step under a fixed
