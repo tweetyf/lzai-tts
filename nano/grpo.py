@@ -147,9 +147,9 @@ def batch_of(store, cid, rows):
     return text, rows[:-1], rows[1:]
 
 
-def collate(items):
+def collate(items, ta_max=None):
     B = len(items)
-    Ta = max(int(a.shape[0]) for _, a, _ in items)
+    Ta = ta_max or max(int(a.shape[0]) for _, a, _ in items)
     G = items[0][2].shape[1]
     text = torch.stack([t for t, _, _ in items])
     ain = torch.zeros(B, Ta, G, dtype=torch.long)
@@ -225,6 +225,7 @@ def cmd_train(args) -> None:
     advs = torch.tensor([a for _, _, a, _ in samples], dtype=torch.float)
     if not items:
         raise SystemExit("no usable samples — all groups homogeneous (raise --n or lower --min-std)")
+    TA = max(int(a.shape[0]) for _, a, _ in items)  # global pad: pre-pass tensors concat cleanly
 
     run = Path(args.run_dir) / f"{args.name}_grpo"
     run.mkdir(parents=True, exist_ok=True)
@@ -236,7 +237,7 @@ def cmd_train(args) -> None:
     model.eval()
     with torch.no_grad():
         for bi in range(0, len(items), args.batch):
-            lp, m = seq_logps(model, collate(items[bi: bi + args.batch]))
+            lp, m = seq_logps(model, collate(items[bi: bi + args.batch], TA))
             old_lp.append(lp.cpu()); old_mask.append(m.cpu()); ref_lp.append(lp.cpu())
     old_lp, ref_lp, old_mask = (torch.cat(x) for x in (old_lp, ref_lp, old_mask))
     print(f"pre-pass logp_old mean {old_lp[old_mask].mean():.3f} over {int(old_mask.sum())} tok")
@@ -248,7 +249,7 @@ def cmd_train(args) -> None:
         run_loss = run_kl = run_adv = 0.0
         for bi in range(0, len(items), args.batch):
             idx = perm[bi: bi + args.batch]
-            batch = collate([items[int(i)] for i in idx])
+            batch = collate([items[int(i)] for i in idx], TA)
             a = advs[idx].to(DEVICE).unsqueeze(1).unsqueeze(2)  # broadcast over tok, group
             lp, m = seq_logps(model, batch)
             o = old_lp[idx].to(DEVICE)

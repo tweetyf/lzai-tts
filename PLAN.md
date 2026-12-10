@@ -126,6 +126,17 @@ samples/                      # listening samples (tracked)
 
 ## Log
 
+- 2026-12-10: **GRPO pilot round = honest null** — first round (pool 200 texts×G4 at temp 0.7:
+  all 800 candidates sampled+ASR'd in 26 min, far cheaper than the 6 h estimate; update 198
+  groups, |adv|≈0.75, KL≈0.01) lands WER **23.93%** vs base 22.31%: paired bootstrap
+  +1.62 pp CI [−2.54, +5.90] → indistinguishable, not a regression. Two real bugs fixed en
+  route: grpo pre-pass collate size-mismatch (batches padded to per-batch max → global TA) and
+  meta.json vanishing before train (now re-written at pool completion + --ckpt fallback).
+  Evidence hygiene lesson (sanoTTS' point, learned the hard way): a cleanup sweep during the
+  Dec 9 server restart deleted every untracked wer.json — all eval JSONs are now COMMITTED
+  (big_nano3M rebuilt from console log, verified to reproduce 22.31% exactly). Next: round 2
+  with real steps (lr 2e-4, β 0.01, epochs 3, G 8) — if also null, shelve GRPO at this scale
+  and pivot to Run C (--groups 8, fuzziness axis) / corpus-4x (the pre-declared data lever).
 - 2026-12-09: **Run B — capacity axis confirmed** — nano3M (2.478M, groups 4, same 22 h +
   250k-step recipe, two user pauses via RESUME=1): val CE 4.391 (g0 **1.00**, g1 2.44,
   g2 2.92, g3 3.38, frame_acc 0.715), held-out **WER 22.31%** vs 1M's 35.61% — params ×2.8
