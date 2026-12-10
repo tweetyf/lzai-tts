@@ -126,6 +126,15 @@ samples/                      # listening samples (tracked)
 
 ## Log
 
+- 2026-12-09: **Run B — capacity axis confirmed** — nano3M (2.478M, groups 4, same 22 h +
+  250k-step recipe, two user pauses via RESUME=1): val CE 4.391 (g0 **1.00**, g1 2.44,
+  g2 2.92, g3 3.38, frame_acc 0.715), held-out **WER 22.31%** vs 1M's 35.61% — params ×2.8
+  → WER ×0.63 ⇒ α≈0.48, at the top of the α~0.3–0.5 band predicted in Q7
+  (docs/LEARNING_ARCHITECTURE.md). Distribution much healthier: per-utt median 17.8%
+  (was 33%), 22/50 ≤15%, one perfect 0.0%; no rambling (mean 7.0 s). But train EMA 4.08
+  vs val 4.39 — overfit gap OPENED (1M had zero gap): the data axis now also bites, the
+  pre-declared signal that corpus-4× becomes justified. GRPO gate (≤28%) passed → pilot
+  round launched: scripts/grpo_round.sh models/runs/nano3M_g4_big/best.pt nano3M 200 4.
 - 2026-12-08: **P4 flagship result (22 h corpus)** — nano1M from scratch, 322k steps total
   (250k after a 72k-step user pause; ~21 h GPU wall). Final val: CE 4.519, g0 **1.146**,
   g1 2.55, g2 3.07, g3 3.68, frame_acc 0.690, val ppl 92 — plateaued over the last ~8k steps
