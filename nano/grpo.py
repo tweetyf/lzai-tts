@@ -124,6 +124,9 @@ def cmd_pool(args) -> None:
             pool_f.write_text(json.dumps(pool))  # incremental: crash costs one candidate
             print(f"[{n}/{len(ids)}] {cid} c{j}: wer {wer:6.2%}  T={T}")
         pool_f.write_text(json.dumps(pool))
+    meta.write_text(json.dumps({"ckpt": args.ckpt, "cfg": cfg.to_dict(),
+                                "temperature": args.temperature, "top_k": args.top_k,
+                                "n": args.n, "source": args.source, "seed": args.seed}))  # again: a vanished early write shouldn't kill train
     print("pool done ->", pdir)
 
 
@@ -187,7 +190,12 @@ def seq_logps(model, batch):
 
 def cmd_train(args) -> None:
     pdir = Path(args.pool_dir)
-    meta = json.loads((pdir / "meta.json").read_text())
+    meta_f = pdir / "meta.json"
+    if args.ckpt and not meta_f.exists():  # fallback: train needs only ckpt+cfg
+        ck = torch.load(args.ckpt, map_location="cpu", weights_only=False)
+        meta = {"ckpt": args.ckpt, "cfg": ck["cfg"]}
+    else:
+        meta = json.loads(meta_f.read_text())
     pool = json.loads((pdir / "pool.json").read_text())
     model, cfg, vocab = load_model(meta["ckpt"])  # round-start weights = pi_old AND pi_ref
     assert cfg == NanoConfig(**meta["cfg"]), "pool/train cfg mismatch"
@@ -285,6 +293,7 @@ def main() -> None:
 
     t = sub.add_parser("train", help="group-relative advantage-weighted clipped update")
     t.add_argument("--pool-dir", required=True)
+    t.add_argument("--ckpt", default="", help="fallback if pool meta.json is missing")
     t.add_argument("--name", required=True, help="run name -> models/runs/<name>_grpo/")
     t.add_argument("--lr", type=float, default=5e-5)
     t.add_argument("--beta", type=float, default=0.02, help="KL leash weight vs round-start")
