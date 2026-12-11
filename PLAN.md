@@ -158,11 +158,13 @@ samples/                      # listening samples (tracked)
   verified 604/604 of the 1,208 done items rejoin their shards); (3) runtime rule:
   M6000 = Maxwell sm_52 = same arch as the 970M, so it needs an old-CUDA torch — cu130
   (~/venv, torch 2.13) has no sm_52 kernels at all; venv_m6000's torch 2.6.0+cu124 runs
-  both GPUs fine; (4) both z270 venvs ship transformers 5.x, which qwen_tts 0.1.1 rejects
-  (@check_model_inputs() signature break) — fixed with a --target overlay dir
-  /home/pi/tf457 (transformers 4.57.3 + tokenizers 0.22.2 + hub 0.36.2, exactly the
-  versions torch_env proved) injected via PYTHONPATH, venvs untouched. Training/eval on
-  z270 follow the same rule: venv_m6000 + PYTHONPATH=/home/pi/tf457 for anything qwen_tts.
+  both GPUs fine; (4) both z270 venvs shipped transformers 5.x, which qwen_tts 0.1.1
+  rejects (@check_model_inputs() signature break) — resolved per user call by installing
+  transformers==4.57.3 straight into venv_m6000 (pip swap: tokenizers 0.22.2, hub 0.36.2,
+  +accelerate; E2E synthesize→encode verified on the M6000). Known cost: datasets 5.2.0
+  in that venv wants hub>=1.31 and now fails to import — when that work resurfaces,
+  `pip install "datasets<4"` (3.x runs on hub 0.36). ~/venv (py3.12, torch 2.13+cu130,
+  tf 5.15) untouched.
 - 2026-12-10: **GRPO pilot round = honest null** — first round (pool 200 texts×G4 at temp 0.7:
   all 800 candidates sampled+ASR'd in 26 min, far cheaper than the 6 h estimate; update 198
   groups, |adv|≈0.75, KL≈0.01) lands WER **23.93%** vs base 22.31%: paired bootstrap
