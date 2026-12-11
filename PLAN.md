@@ -149,6 +149,12 @@ samples/                      # listening samples (tracked)
   budget ~400k steps) on the 88 h corpus, expect another ×~0.55 ⇒ ~8–9%.
   Honest ceiling statement: even both axes ≈ single-digit WER, not Libra's 1.64% — that
   distance is 300M scale + 9k h + RL, all measured as worth little at our size.
+- 2026-12-11 (later): **3-GPU weighted scale-out** — added --weights/--worker to
+  make_teacher_corpus: worker k owns a residue bucket of the GLOBAL text index sized to its
+  measured utts/min, so all workers end simultaneously (verified: mod-43 buckets 23/14/6 →
+  each ~12.8 h; equal 3-way would leave the 970M at 32 h). Live: 2080 Ti 26/min, M6000
+  (starting), x811 970M **9/min** (measured, not 6 — old estimate), corpus 2,098/35,000.
+  Combined ~44/min → corpus done ~04:00 Dec 12 (was ~Dec 15 single-970M).
 - 2026-12-11 (later): **synthesis scale-out moved to z270, both GPUs live** (2080 Ti + M6000)
   at ~37/min (6/min→23/min GPU0 + 14/min GPU1), ETA ~15 h for the remaining 33.7k. Infra
   findings, all verified: (1) corpus stays single-source on the Data2 drive — z270 mounts it
