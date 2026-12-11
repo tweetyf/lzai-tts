@@ -149,6 +149,20 @@ samples/                      # listening samples (tracked)
   budget ~400k steps) on the 88 h corpus, expect another ×~0.55 ⇒ ~8–9%.
   Honest ceiling statement: even both axes ≈ single-digit WER, not Libra's 1.64% — that
   distance is 300M scale + 9k h + RL, all measured as worth little at our size.
+- 2026-12-11 (later): **synthesis scale-out moved to z270, both GPUs live** (2080 Ti + M6000)
+  at ~37/min (6/min→23/min GPU0 + 14/min GPU1), ETA ~15 h for the remaining 33.7k. Infra
+  findings, all verified: (1) corpus stays single-source on the Data2 drive — z270 mounts it
+  over sshfs (sshfs binary extracted from .deb into ~/bin, no sudo; reconnect opts +
+  mountpoint-guard in scripts/synth_shard.sh, which restarts shards automatically);
+  (2) shard-id stability via --shard-k/--shard-n (ids stay GLOBAL post-filter indices,
+  verified 604/604 of the 1,208 done items rejoin their shards); (3) runtime rule:
+  M6000 = Maxwell sm_52 = same arch as the 970M, so it needs an old-CUDA torch — cu130
+  (~/venv, torch 2.13) has no sm_52 kernels at all; venv_m6000's torch 2.6.0+cu124 runs
+  both GPUs fine; (4) both z270 venvs ship transformers 5.x, which qwen_tts 0.1.1 rejects
+  (@check_model_inputs() signature break) — fixed with a --target overlay dir
+  /home/pi/tf457 (transformers 4.57.3 + tokenizers 0.22.2 + hub 0.36.2, exactly the
+  versions torch_env proved) injected via PYTHONPATH, venvs untouched. Training/eval on
+  z270 follow the same rule: venv_m6000 + PYTHONPATH=/home/pi/tf457 for anything qwen_tts.
 - 2026-12-10: **GRPO pilot round = honest null** — first round (pool 200 texts×G4 at temp 0.7:
   all 800 candidates sampled+ASR'd in 26 min, far cheaper than the 6 h estimate; update 198
   groups, |adv|≈0.75, KL≈0.01) lands WER **23.93%** vs base 22.31%: paired bootstrap
