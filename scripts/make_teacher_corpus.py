@@ -42,6 +42,9 @@ def main() -> None:
     ap.add_argument("--voice", default="nina")
     ap.add_argument("--style", default="")
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--shard-k", type=int, default=0, help="this worker's shard (0-based)")
+    ap.add_argument("--shard-n", type=int, default=1, help="number of shards: texts go to "
+                    "index %% shard_n == shard_k; ids stay GLOBAL, so shards never collide")
     ap.add_argument("--min-chars", type=int, default=10)
     ap.add_argument("--max-chars", type=int, default=200)
     ap.add_argument("--no-wav", action="store_true", help="delete wavs after encoding")
@@ -56,6 +59,10 @@ def main() -> None:
     if args.limit:
         texts = texts[: args.limit]
 
+    indexed = list(enumerate(texts))  # GLOBAL indices -> stable ids across shards/reruns
+    if args.shard_n > 1:
+        indexed = [(i, t) for i, t in indexed if i % args.shard_n == args.shard_k]
+
     out = Path(args.out_dir)
     (out / "wav").mkdir(parents=True, exist_ok=True)
     (out / "corpus").mkdir(parents=True, exist_ok=True)
@@ -67,7 +74,8 @@ def main() -> None:
                 done.add(json.loads(line)["id"])
             except Exception:
                 pass
-    print(f"{len(texts)} texts, {len(done)} already done")
+    print(f"{len(indexed)} texts (shard {args.shard_k}/{args.shard_n} of {len(texts)}), "
+          f"{len(done)} already done")
 
     from libra_tts import LibraTTS
 
@@ -82,7 +90,7 @@ def main() -> None:
     t_start = time.time()
     n_new = 0
     with open(jl, "a") as f:
-        for i, text in enumerate(texts):
+        for i, text in indexed:
             cid = f"t{i:05d}"
             if cid in done:
                 continue
