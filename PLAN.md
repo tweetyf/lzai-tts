@@ -87,19 +87,26 @@ clean English corpus. Override the raw root with `--out-dir` / `--corpus-dir` /
   --texts data/seed_texts_100.txt` (≈ 25 min on GPU).
 - **P2 — overfit test**: `nano.train --overfit 16` on nano100k; gate = the 16 utterances
   reproduce near-exactly (loss → ~0). If not, the model/data is broken, not the budget.
-- **P3 — ladder**: train all four variants on the smoke corpus, then on the full corpus for
-  nano1M + nano3M. Expected wall time: minutes–hours per run on the 970M.
-- **P4 — evaluate**: `nano.sample` → wav for held-out 200 + OOD set; `nano/eval_wer.py`
-  (faster-whisper base.en on CPU). Deliverable: **WER vs params table + samples/**.
-- **P5 — (optional) rejection sampling**: resynthesize training texts ×4 with different
-  seeds, ASR-filter, retrain best variant on winners (our cheap stand-in for GRPO).
+- **P3 — ladder** ✅ (trimmed to 1M/3M on the 22 h corpus): points on the curve —
+  0.88M/35.6% → 2.48M/22.3% (α≈0.48). See Log 2026-12-08/09.
+- **P4 — evaluate** ✅: `nano.sample` → wav for the held-out 50-utt gate; `nano/eval_wer.py`
+  (faster-whisper base.en on CPU); eval JSONs committed under samples/ (evidence rule).
+- **P5 — RL polish** ✅ attempted: full cached-round GRPO (`nano/grpo.py`, docs/GRPO_NOTES.md)
+  rather than rejection sampling — round 1 null (CI crosses 0); shelved at this scale,
+  literature-consistent (RL wins are ≥100M). See Log 2026-12-10.
+- **P6 — scale-out campaign (in flight, Dec 11→)**: data-first, then capacity, one axis per
+  run: 35k-sentence Gutenberg corpus-4x (88 h) → retrain nano3M at the same 250k steps
+  (pure data gain, expect ~13–16%) → new `nano10M` variant on 88 h (expect ~8–9%).
+  Runbook + status in Log 2026-12-11.
 
 ## Success criteria
 
-1. P2 overfit reaches near-zero CE and audio round-trips audibly.
+1. P2 overfit reaches near-zero CE and audio round-trips audibly. ✅ (WER 8.67% on overfit16)
 2. nano1M held-out WER < ~25% at first attempt (target < 15% after tuning) → "intelligible".
-3. The scaling table shows a clean monotone WER-vs-params curve (this is the publishable
-   artifact even if 100k hums along at 40%).
+   Partially met one rung up: 1M = 35.6%, 3M = 22.3% (intelligible-by-ears Dec 9);
+   <15% is P6's data axis, then capacity.
+3. The scaling table shows a clean monotone WER-vs-params curve ✅ (0.88M/35.6 → 2.48M/22.3,
+   α≈0.48; P6 adds the data axis: fixed-params point + 10M point to come).
 
 ## Risks & mitigations
 
@@ -126,6 +133,22 @@ samples/                      # listening samples (tracked)
 
 ## Log
 
+- 2026-12-11: **corpus-4x + 10M campaign launched** (goal: 22.31% → single digits; 22 h/3M is
+  now the proven ceiling of that corpus, GRPO round-1 was null, so the two remaining axes are
+  data and capacity — one at a time, data first per the opened overfit gap).
+  (a) Harvested 35,000 Gutenberg classic sentences (scripts/gut_texts.py: same register
+  LJSpeech was read from, 10–200 chars + charset filters, deduped vs LJSpeech, mean 93 ch)
+  → data/texts_gutenberg.txt.
+  (b) Synthesis RUNNING detached into corpus-libra-gut (make_teacher_corpus.py, resume-safe,
+  ~12/min → ETA ~Dec 13–14, log gut_synth.log).
+  (c) scripts/merge_corpus_4x.py merges ljs+gut roots (l/g-prefixed ids, absolute paths) →
+  prepare() unmodified.
+  Runbook when synthesis lands: merge → prepare (expect ~46k utts / ~88 h) → retrain nano3M
+  same 250k steps = pure data-gain attribution, expect ~13–16% (data-α≈0.36 measured
+  0.12h→22h) → then new nano10M VARIANTS entry (d≈256, 8L — fits 4 GB fp32, ~8–10 ktok/s ⇒
+  budget ~400k steps) on the 88 h corpus, expect another ×~0.55 ⇒ ~8–9%.
+  Honest ceiling statement: even both axes ≈ single-digit WER, not Libra's 1.64% — that
+  distance is 300M scale + 9k h + RL, all measured as worth little at our size.
 - 2026-12-10: **GRPO pilot round = honest null** — first round (pool 200 texts×G4 at temp 0.7:
   all 800 candidates sampled+ASR'd in 26 min, far cheaper than the 6 h estimate; update 198
   groups, |adv|≈0.75, KL≈0.01) lands WER **23.93%** vs base 22.31%: paired bootstrap
