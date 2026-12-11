@@ -1,4 +1,4 @@
-#!/usr/bin/zsh
+#!/usr/bin/env bash
 # One teacher-synthesis shard, pinned to one GPU. Restart-safe by design:
 # make_teacher_corpus.py resumes from corpus.jsonl, and shard membership is a
 # pure function of the (frozen) texts file, so this loop can die and rejoin.
