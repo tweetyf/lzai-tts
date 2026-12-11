@@ -45,6 +45,10 @@ def main() -> None:
     ap.add_argument("--shard-k", type=int, default=0, help="this worker's shard (0-based)")
     ap.add_argument("--shard-n", type=int, default=1, help="number of shards: texts go to "
                     "index %% shard_n == shard_k; ids stay GLOBAL, so shards never collide")
+    ap.add_argument("--worker", type=int, default=-1, help="worker index when using --weights")
+    ap.add_argument("--weights", default="", help="comma-separated relative speeds, e.g. "
+                    "'23,14,6' (GPU utts/min): worker k owns indices whose mod-sum residue "
+                    "falls in its proportional bucket, so all workers finish together")
     ap.add_argument("--min-chars", type=int, default=10)
     ap.add_argument("--max-chars", type=int, default=200)
     ap.add_argument("--no-wav", action="store_true", help="delete wavs after encoding")
@@ -60,7 +64,20 @@ def main() -> None:
         texts = texts[: args.limit]
 
     indexed = list(enumerate(texts))  # GLOBAL indices -> stable ids across shards/reruns
-    if args.shard_n > 1:
+    if args.weights:
+        ws = [max(1, int(x)) for x in args.weights.split(",")]
+        if not 0 <= args.worker < len(ws):
+            sys.exit(f"--worker must be in 0..{len(ws) - 1} for --weights {ws}")
+        acc, cuts = 0, []
+        for w in ws:
+            acc += w
+            cuts.append(acc)
+        total = acc
+        lo = 0 if args.worker == 0 else cuts[args.worker - 1]
+        hi = cuts[args.worker]
+        indexed = [(i, t) for i, t in indexed if lo <= i % total < hi]
+        print(f"weights {ws} (mod {total}): worker {args.worker} owns residues [{lo},{hi})")
+    elif args.shard_n > 1:
         indexed = [(i, t) for i, t in indexed if i % args.shard_n == args.shard_k]
 
     out = Path(args.out_dir)
@@ -74,7 +91,8 @@ def main() -> None:
                 done.add(json.loads(line)["id"])
             except Exception:
                 pass
-    print(f"{len(indexed)} texts (shard {args.shard_k}/{args.shard_n} of {len(texts)}), "
+    my_done = sum(1 for i, _ in indexed if f"t{i:05d}" in done)  # ETA counts only my bucket
+    print(f"{len(indexed)} texts for this worker (of {len(texts)} total), "
           f"{len(done)} already done")
 
     from libra_tts import LibraTTS
@@ -113,7 +131,7 @@ def main() -> None:
             n_new += 1
             if n_new % 10 == 0:
                 rate = n_new / (time.time() - t_start)
-                eta = (len(texts) - len(done) - n_new) / max(rate, 1e-9)
+                eta = (len(indexed) - my_done - n_new) / max(rate, 1e-9)
                 print(f"{cid}: {len(audio)/24000:.1f}s audio, {codes.shape} codes | "
                       f"{n_new} done, {rate*60:.0f}/min, ETA {eta/60:.0f} min", flush=True)
     print("corpus done. next: python -m nano.data prepare")
