@@ -149,12 +149,15 @@ samples/                      # listening samples (tracked)
   budget ~400k steps) on the 88 h corpus, expect another ×~0.55 ⇒ ~8–9%.
   Honest ceiling statement: even both axes ≈ single-digit WER, not Libra's 1.64% — that
   distance is 300M scale + 9k h + RL, all measured as worth little at our size.
-- 2026-12-11 (later): **3-GPU weighted scale-out** — added --weights/--worker to
-  make_teacher_corpus: worker k owns a residue bucket of the GLOBAL text index sized to its
-  measured utts/min, so all workers end simultaneously (verified: mod-43 buckets 23/14/6 →
-  each ~12.8 h; equal 3-way would leave the 970M at 32 h). Live: 2080 Ti 26/min, M6000
-  (starting), x811 970M **9/min** (measured, not 6 — old estimate), corpus 2,098/35,000.
-  Combined ~44/min → corpus done ~04:00 Dec 12 (was ~Dec 15 single-970M).
+- 2026-12-11 (later): **3-GPU weighted scale-out (final config)** — added --weights/--worker
+  to make_teacher_corpus: worker k owns a residue bucket of the GLOBAL text index sized to
+  its measured utts/min, so all workers end simultaneously. Rebalanced once from the
+  23/14/6 estimate to measured **26,14,9** (970M = 8–9/min, not 6 — worth ~3 k extra
+  texts/night vs its old solo share). Live: 2080 Ti 24/min ETA ~11.7 h, M6000 12–14/min
+  ETA ~13 h, 970M 8/min ETA ~11.7 h — all GPUs pegged, combined ~44/min vs 6/min solo.
+  Corpus 2,640/35,000, ETA ~06:00 Dec 12 (was Dec 15 single-970M). Verified bucket math:
+  equal 3-way split would strand the 970M at 32 h and M6000 at 21 h; weighted mod-49 has
+  every worker's ETA within 15 %.
 - 2026-12-11 (later): **synthesis scale-out moved to z270, both GPUs live** (2080 Ti + M6000)
   at ~37/min (6/min→23/min GPU0 + 14/min GPU1), ETA ~15 h for the remaining 33.7k. Infra
   findings, all verified: (1) corpus stays single-source on the Data2 drive — z270 mounts it
