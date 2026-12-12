@@ -68,6 +68,9 @@ VARIANTS: dict[str, VariantSpec] = {
     "nano300k": VariantSpec(96, 3, 6, 2, 256, 16, 4),
     "nano1M": VariantSpec(96, 6, 6, 2, 384, 32, 4),
     "nano3M": VariantSpec(192, 6, 8, 4, 512, 64, 4),
+    # ~10.9M total (9.9M core w/ 22 h vocab; grows a hair with 4x vocab) — the next
+    # rung for the 88 h corpus (PLAN P6): 256->... d288/12L, GQA 16q/4kv, budget 400k steps.
+    "nano10M": VariantSpec(288, 12, 16, 4, 1024, 128, 4),
 }
 
 
