@@ -1,6 +1,6 @@
 """WER evaluation: ASR (faster-whisper) the generated wavs vs reference text.
 
-  python -m nano.eval_wer --gen-dir samples/nano1M --refs data/refs.tsv
+  python -m nano.eval_wer --gen-dir samples/big88_nano3M --refs data/refs.tsv
 """
 
 from __future__ import annotations

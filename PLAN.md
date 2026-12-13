@@ -47,16 +47,15 @@ Token space: chars/phones have their own table; audio ids per group: **0 = EOS,
 1 = DPAD (delay pad), raw code c → c+2**; vocab size auto-detected from the corpus
 (all groups saturate at the real 2048-code codebooks). Shared low-rank vocabulary
 interface (input table `(ΣV_g)×r`, per-group in/out adapters) is what makes even
-100k possible; rank is the main budget knob once groups are fixed.
+sub-million budgets possible; rank is the main budget knob once groups are fixed.
 
-Variant ladder (params measured at vocab 4×2050, verified at startup):
+Variant ladder (params measured at vocab 4×2050, verified at startup; the first three
+rungs — nano100k/nano300k/nano1M — were retired Dec 13, their history lives in the Log):
 
 | variant | d | layers | heads/kv | ffn | emb rank | groups | params |
 |---|---|---|---|---|---|---|---|
-| nano100k | 64 | 2 | 4/1 | 128 | 8 | 4 | 0.126M |
-| nano300k | 96 | 3 | 6/2 | 256 | 16 | 4 | 0.370M |
-| nano1M | 96 | 6 | 6/2 | 384 | 32 | 4 | 0.882M |
 | nano3M | 192 | 6 | 8/4 | 512 | 64 | 4 | 2.477M |
+| nano10M | 288 | 12 | 16/4 | 1024 | 128 | 4 | 10.93M |
 
 Training: AdamW, cosine LR with warmup, label smoothing 0.1, fp32, CE on rows
 (text part: only SEP carries a target). Sampling: temperature + top-k with
@@ -85,10 +84,10 @@ clean English corpus. Override the raw root with `--out-dir` / `--corpus-dir` /
   `python scripts/test_tokenizer_roundtrip.py`
 - **P1 — smoke corpus** (~100 sentences): `python scripts/make_teacher_corpus.py
   --texts data/seed_texts_100.txt` (≈ 25 min on GPU).
-- **P2 — overfit test**: `nano.train --overfit 16` on nano100k; gate = the 16 utterances
+- **P2 — overfit test**: `nano.train --overfit 16`; gate = the 16 utterances
   reproduce near-exactly (loss → ~0). If not, the model/data is broken, not the budget.
-- **P3 — ladder** ✅ (trimmed to 1M/3M on the 22 h corpus): points on the curve —
-  0.88M/35.6% → 2.48M/22.3% (α≈0.48). See Log 2026-12-08/09.
+- **P3 — ladder** ✅: current rungs — 2.48M/22.3 % (22 h) → 15.7 % (74 h) → 10.93M/12.5 %.
+  The bottom rungs (0.09/0.30/0.88M) were measured and retired; see Logs 2026-12-07→13.
 - **P4 — evaluate** ✅: `nano.sample` → wav for the held-out 50-utt gate; `nano/eval_wer.py`
   (faster-whisper base.en on CPU); eval JSONs committed under samples/ (evidence rule).
 - **P5 — RL polish** ✅ attempted: full cached-round GRPO (`nano/grpo.py`, docs/GRPO_NOTES.md)
@@ -103,10 +102,10 @@ clean English corpus. Override the raw root with `--out-dir` / `--corpus-dir` /
 ## Success criteria
 
 1. P2 overfit reaches near-zero CE and audio round-trips audibly. ✅ (WER 8.67% on overfit16)
-2. nano1M held-out WER < ~25% at first attempt (target < 15% after tuning) → "intelligible".
+2. Held-out WER < ~25% at first attempt (target < 15% after tuning) → "intelligible".
    ✅ ladder reached 12.5 % (nano10M @ 74 h, Dec 13); 3M @ 22 h = 22.3 %, 3M @ 74 h = 15.7 %.
-3. The scaling table shows a clean monotone WER-vs-params curve ✅ (0.88M/35.6 → 2.48M/22.3,
-   α≈0.48; P6 added the data axis and found the axes interact: α_params 0.48→0.16 once the
+3. The scaling table shows a clean monotone WER-vs-(params × data) curve ✅
+   (22.3 → 15.7 → 12.5 %; P6 found the axes interact: α_params 0.48 → 0.16 once the
    corpus is saturated — Log 2026-12-13).
 
 ## Risks & mitigations
@@ -173,6 +172,11 @@ samples/                      # listening samples (tracked)
     not the model, binds; joint scaling would demand data ∝ params (α_p/α_d≈0.5/0.3≈1.7×).
     Next levers, in order: more data (corpus-8x / fix the 976-sentence window loss), then
     capacity; tuning 10M's LR/steps could claw a bit but is not the binding constraint.
+- 2026-12-13 (cleanup): **retired the bottom ladder rungs** — nano100k/nano300k/nano1M removed
+  from VARIANTS/budgets, dead scripts deleted (smoke_ladder, big_ladder, ljs_prep, bestof_probe),
+  models/runs/nano1M_g4_big deleted; README results table + PLAN variant ladder now start at
+  nano3M. The numbers stay in the dated logs and learning docs (0.88M→35.6 % is still the basis
+  of the 22 h α_params≈0.48 estimate) — history without live code.
 - 2026-12-11 (later): **3-GPU weighted scale-out (final config)** — added --weights/--worker
   to make_teacher_corpus: worker k owns a residue bucket of the GLOBAL text index sized to
   its measured utts/min, so all workers end simultaneously. Rebalanced once from the

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # P4: evaluate a trained variant on the held-out split (sample -> ASR -> WER).
-#   scripts/eval_run.sh models/runs/nano1M_g4_smoke/best.pt nano1M
+#   scripts/eval_run.sh models/runs/nano3M_g4_big88/best.pt big88_nano3M
 # temperature 0.2: small AR models ramble at the 0.7 default (measured on overfit16).
 set -euo pipefail
 CKPT=${1:?usage: eval_run.sh <best.pt> [name]}

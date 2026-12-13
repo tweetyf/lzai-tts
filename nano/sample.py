@@ -1,7 +1,7 @@
 """Synthesize wav files from a trained nano checkpoint.
 
-  python -m nano.sample --ckpt models/runs/nano1M/best.pt \
-      --texts-file data/eval_texts.txt --out-dir samples/nano1M
+  python -m nano.sample --ckpt models/runs/nano3M_g4_big88/best.pt \
+      --texts-file data/eval_texts.txt --out-dir samples/big88_nano3M
 """
 
 from __future__ import annotations

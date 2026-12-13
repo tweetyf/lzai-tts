@@ -64,9 +64,6 @@ class VariantSpec:
 # ladder from PLAN.md — all variants model groups 0-3 (oracle WER experiment:
 # <4 groups is not intelligible, 4+ gives 0% oracle WER; rank absorbs the budget)
 VARIANTS: dict[str, VariantSpec] = {
-    "nano100k": VariantSpec(64, 2, 4, 1, 128, 8, 4),
-    "nano300k": VariantSpec(96, 3, 6, 2, 256, 16, 4),
-    "nano1M": VariantSpec(96, 6, 6, 2, 384, 32, 4),
     "nano3M": VariantSpec(192, 6, 8, 4, 512, 64, 4),
     # ~10.9M total (9.9M core w/ 22 h vocab; grows a hair with 4x vocab) — the next
     # rung for the 88 h corpus (PLAN P6): 256->... d288/12L, GQA 16q/4kv, budget 400k steps.

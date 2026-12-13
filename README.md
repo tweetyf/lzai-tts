@@ -10,7 +10,6 @@ every step; the flagship so far is **nano3M (2.48M trainable params)**.
 
 | model | trainable params | held-out WER | notes |
 |---|---|---|---|
-| nano1M (22 h corpus, 322k steps) | 0.88M | **35.6 %** | first from-scratch point; overfit16 sanity gate: 8.7 % |
 | **nano3M** (22 h corpus, 282k steps) | 2.48M | **22.3 %** | median 18 %, 22/50 utts ≤ 15 %, one perfect; intelligible + still fuzzy (groups 4–15 mean-filled) |
 | **nano3M** (74 h corpus, 251k steps) | 2.48M | **15.7 %** | pure data axis ×3.3 h: prediction ~14 %, landed 15.7 % (α_data≈0.30); median 11 %, 30/50 ≤ 15 %, 10/50 perfect |
 | **nano10M** (74 h corpus, 401k steps) | 10.93M | **12.5 %** | prediction ~8 % — **missed**: params ×4.4 → WER only ×0.795, α_params drops to **0.16**; val CE bottoms at step 84k (4.197, *better* than 3M's 4.230) then climbs — data-bound overfit, capacity outruns corpus. Final ckpt (401k) evals at 14.8 % — overfit costs exactly +2.3 pp |
@@ -18,9 +17,9 @@ every step; the flagship so far is **nano3M (2.48M trainable params)**.
 | oracle reference: teacher codes, groups 0–3 modeled + 4–15 mean-filled | — | **0 %** | proves our 4-group delay-pattern design can be sufficient — the gap is learning, not architecture |
 | teacher context: Libra-TTS (307M, 9,000 h, RL) | 307M | 1.64 % | different judge/test set — context only |
 
-Measured scaling: params ×2.8 → WER ×0.63 (**α≈0.48**) at 22 h; data ×3.3 → ×0.705
-(**α_data≈0.30**); but params ×4.4 at 74 h → only ×0.795 (**α_params≈0.16**) — the param
-slope flattens once the corpus is saturated. All three points use the same fixed 50-utt
+Measured scaling: data ×3.3 → WER ×0.705 (**α_data≈0.30**); params ×4.4 at 74 h →
+only ×0.795 (**α_params≈0.16**) — the param slope flattens once the corpus is
+saturated. All points use the same fixed 50-utt
 ruler (Gutenberg-era texts, whisper base.en, word-weighted).
 
 ## Docs
@@ -53,7 +52,7 @@ samples/    eval outputs — wer.json is COMMITTED (evidence rule)
 cd ~/Projects/lzai-tts
 ~/torch_env/bin/python scripts/test_tokenizer_roundtrip.py             # P0 gate
 ~/torch_env/bin/python -m nano.data prepare                            # vocab, splits
-~/torch_env/bin/python -m nano.train --variant nano1M --overfit 16     # P2 gate
+~/torch_env/bin/python -m nano.train --variant nano3M --overfit 16      # sanity gate
 RESUME=1 bash scripts/big_nano3m.sh                                    # P4 training run (detached)
 ~/torch_env/bin/python -m nano.sample --ckpt models/runs/nano3M_g4_big/best.pt \
     --text "Hello there." --temperature 0.2                            # listen

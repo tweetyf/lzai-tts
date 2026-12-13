@@ -1,7 +1,7 @@
 """Train a nano variant. Usage (see PLAN.md):
 
-  python -m nano.train --variant nano1M --epochs 20
-  python -m nano.train --variant nano100k --overfit 16     # P2 gate
+  python -m nano.train --variant nano3M --epochs 20
+  python -m nano.train --variant nano3M --overfit 16      # sanity gate
 """
 
 from __future__ import annotations
@@ -74,7 +74,7 @@ def evaluate(model, loader, smoothing: float):
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--corpus-dir", default="data")
-    ap.add_argument("--variant", default="nano1M", choices=list(VARIANTS))
+    ap.add_argument("--variant", default="nano3M", choices=list(VARIANTS))
     ap.add_argument("--groups", type=int, default=None, help="override variant default")
     ap.add_argument("--epochs", type=int, default=20)
     ap.add_argument("--batch", type=int, default=24)
@@ -119,8 +119,7 @@ def main() -> None:
     cfg.dropout = args.dropout
     model = NanoTTS(cfg).to(DEVICE)
     n_par = model.n_params()
-    budget = {"nano100k": 1.3e5, "nano300k": 4e5, "nano1M": 1.4e6, "nano3M": 4e6,
-              "nano10M": 1.5e7}[args.variant]
+    budget = {"nano3M": 4e6, "nano10M": 1.5e7}[args.variant]
     print(f"variant={args.variant} groups={cfg.groups} params={n_par/1e6:.3f}M "
           f"(budget {budget/1e6:.2f}M, {'OK' if n_par <= budget else 'OVER — shrink rank/layers'})")
     if n_par > budget:
