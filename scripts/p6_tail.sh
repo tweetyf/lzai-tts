@@ -29,6 +29,6 @@ collect_eval() {
 }
 say "tail armed (trainers already running)"
 ok1=0; ok2=0
-wait_mark train_10m.log  nano10M/big88  && collect_eval nano10M_g4_big88 big88_nano10M && ok1=1
 wait_mark train_3m88.log nano3M/big88   && collect_eval nano3M_g4_big88 big88_nano3M && ok2=1
+wait_mark train_10m.log  nano10M/big88  && collect_eval nano10M_g4_big88 big88_nano10M && ok1=1
 say "FLEET DONE 10M=$ok1 3M=$ok2"
