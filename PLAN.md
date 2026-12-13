@@ -94,19 +94,20 @@ clean English corpus. Override the raw root with `--out-dir` / `--corpus-dir` /
 - **P5 — RL polish** ✅ attempted: full cached-round GRPO (`nano/grpo.py`, docs/GRPO_NOTES.md)
   rather than rejection sampling — round 1 null (CI crosses 0); shelved at this scale,
   literature-consistent (RL wins are ≥100M). See Log 2026-12-10.
-- **P6 — scale-out campaign (in flight, Dec 11→)**: data-first, then capacity, one axis per
-  run: 35k-sentence Gutenberg corpus-4x (88 h) → retrain nano3M at the same 250k steps
-  (pure data gain, expect ~13–16%) → new `nano10M` variant on 88 h (expect ~8–9%).
-  Runbook + status in Log 2026-12-11.
+- **P6 — scale-out campaign (✅ done Dec 12–13)**: data-first worked (22.3→15.7 % on 74 h,
+  α_data≈0.29, prediction band hit); nano10M then showed the param slope collapses on
+  saturated data (15.7→12.5 % — under-predicted gain: α_params≈0.16 at 74 h, val CE bottoms
+  at 84k then overfits). Verdict: data is the binding constraint; Log 2026-12-13 has the
+  joint-scaling reading. Runbook + results in Logs 2026-12-11/13.
 
 ## Success criteria
 
 1. P2 overfit reaches near-zero CE and audio round-trips audibly. ✅ (WER 8.67% on overfit16)
 2. nano1M held-out WER < ~25% at first attempt (target < 15% after tuning) → "intelligible".
-   Partially met one rung up: 1M = 35.6%, 3M = 22.3% (intelligible-by-ears Dec 9);
-   <15% is P6's data axis, then capacity.
+   ✅ ladder reached 12.5 % (nano10M @ 74 h, Dec 13); 3M @ 22 h = 22.3 %, 3M @ 74 h = 15.7 %.
 3. The scaling table shows a clean monotone WER-vs-params curve ✅ (0.88M/35.6 → 2.48M/22.3,
-   α≈0.48; P6 adds the data axis: fixed-params point + 10M point to come).
+   α≈0.48; P6 added the data axis and found the axes interact: α_params 0.48→0.16 once the
+   corpus is saturated — Log 2026-12-13).
 
 ## Risks & mitigations
 
@@ -149,6 +150,25 @@ samples/                      # listening samples (tracked)
   budget ~400k steps) on the 88 h corpus, expect another ×~0.55 ⇒ ~8–9%.
   Honest ceiling statement: even both axes ≈ single-digit WER, not Libra's 1.64% — that
   distance is 300M scale + 9k h + RL, all measured as worth little at our size.
+- 2026-12-13: **P6 results — data axis lands (+6.6 pp), capacity axis MISSES (−3.2 pp vs
+  prediction)** on the fixed 50-utt ruler. Corpus-4x: 46,882 raw utts → prepare kept
+  **73.7 h / 40,917** (dropped 5,965: 976 Gutenberg sentences blow the 176-phoneme text
+  window despite passing 200-char filter — harvest-filter bug worth remembering; rest > 12 s).
+  3-GPU weighted synthesis (~44/min, corpus in ~14 h vs 4 d) and fleet auto-chain (merge→
+  prepare→ruler-protect→train→eval) both worked unattended. Ruler comparability: ids re-prefixed
+  (lt*/gt*), 48/50 evicted from the fresh random train split.
+  - **nano3M @ 74 h: WER 15.72 %** (pred ~14 %, band 13–16 ✓) — data ×3.35 → ×0.705 ⇒
+    **α_data≈0.29** (shallower than the 0.36 extrapolation). best val 4.230, g0 0.92,
+    10/50 perfect, 30/50 ≤ 15 %.
+  - **nano10M @ 74 h: WER 12.49 %** (pred ~8 %, miss). params ×4.4 → ×0.795 ⇒ **α_params≈0.16**
+    at 74 h vs 0.48 at 22 h — capacity slope collapses on saturated data. Direct evidence:
+    10M val CE bottoms at step 84k (4.197, better than 3M's best 4.230!) then +0.12 overfit
+    climb over 320k steps; the 12.49 % WER came from that 84k CE-best ckpt. Median 8.3 %,
+    14/50 perfect.
+  - Interpretation (one line): the two axes are not separable — past ~3M params the corpus,
+    not the model, binds; joint scaling would demand data ∝ params (α_p/α_d≈0.5/0.3≈1.7×).
+    Next levers, in order: more data (corpus-8x / fix the 976-sentence window loss), then
+    capacity; tuning 10M's LR/steps could claw a bit but is not the binding constraint.
 - 2026-12-11 (later): **3-GPU weighted scale-out (final config)** — added --weights/--worker
   to make_teacher_corpus: worker k owns a residue bucket of the GLOBAL text index sized to
   its measured utts/min, so all workers end simultaneously. Rebalanced once from the

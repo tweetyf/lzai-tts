@@ -12,13 +12,16 @@ every step; the flagship so far is **nano3M (2.48M trainable params)**.
 |---|---|---|---|
 | nano1M (22 h corpus, 322k steps) | 0.88M | **35.6 %** | first from-scratch point; overfit16 sanity gate: 8.7 % |
 | **nano3M** (22 h corpus, 282k steps) | 2.48M | **22.3 %** | median 18 %, 22/50 utts ≤ 15 %, one perfect; intelligible + still fuzzy (groups 4–15 mean-filled) |
+| **nano3M** (74 h corpus, 251k steps) | 2.48M | **15.7 %** | pure data axis ×3.3 h: prediction ~14 %, landed 15.7 % (α_data≈0.30); median 11 %, 30/50 ≤ 15 %, 10/50 perfect |
+| **nano10M** (74 h corpus, 401k steps) | 10.93M | **12.5 %** | prediction ~8 % — **missed**: params ×4.4 → WER only ×0.795, α_params drops to **0.16**; val CE bottoms at step 84k (4.197, *better* than 3M's 4.230) then climbs — data-bound overfit, capacity outruns corpus |
 | nano3M + GRPO round 1 | 2.48M | 23.9 % | honest null (paired bootstrap CI crosses 0) — RL polish shelved at this scale |
 | oracle reference: teacher codes, groups 0–3 modeled + 4–15 mean-filled | — | **0 %** | proves our 4-group delay-pattern design can be sufficient — the gap is learning, not architecture |
 | teacher context: Libra-TTS (307M, 9,000 h, RL) | 307M | 1.64 % | different judge/test set — context only |
 
-Measured scaling law: params ×2.8 → WER ×0.63 (**α≈0.48**); data α≈0.36 (0.12 h→22 h
-gave 117 %→35.6 %). **P6 campaign (Dec 2026, in flight): 4× corpus (Gutenberg, ~88 h)
-→ retrain 3M (expect ~13–16 %) → nano10M on the new corpus (expect ~8–9 %).**
+Measured scaling: params ×2.8 → WER ×0.63 (**α≈0.48**) at 22 h; data ×3.3 → ×0.705
+(**α_data≈0.30**); but params ×4.4 at 74 h → only ×0.795 (**α_params≈0.16**) — the param
+slope flattens once the corpus is saturated. All three points use the same fixed 50-utt
+ruler (Gutenberg-era texts, whisper base.en, word-weighted).
 
 ## Docs
 
