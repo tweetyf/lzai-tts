@@ -8,6 +8,7 @@ cd "$(dirname "$0")/.."
 PY=${PY:-$HOME/venv_m6000/bin/python}
 echo "=== TRAIN $VARIANT/$NAME gpu=$GPU epochs=$EPOCHS $(date +%d-%H:%M) ==="
 CUDA_VISIBLE_DEVICES=$GPU $PY -m nano.train --variant "$VARIANT" --epochs "$EPOCHS" \
-    --batch 24 --eval-every 4000 --name "$NAME" ${RESUME:+--resume last} \
+    --batch 24 --eval-every 4000 --name "$NAME" ${CORPUS:+--corpus-dir "$CORPUS"} \
+    ${INIT:+--init-from "$INIT"} ${RESUME:+--resume last} \
   || echo "TRAIN FAILED rc=$?"
 echo "=== END $VARIANT/$NAME $(date +%d-%H:%M) ==="

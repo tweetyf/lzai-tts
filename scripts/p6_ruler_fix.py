@@ -14,15 +14,17 @@ the second time.
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 
 root = Path(__file__).resolve().parent.parent
-et_path = root / "data" / "eval_texts.txt"
+data = Path(sys.argv[1]) if len(sys.argv) > 1 else root / "data"   # artifacts dir (data8x for 8x era)
+et_path = root / "data" / "eval_texts.txt"                         # ruler file is shared, not per-era
 
 et = [l.rstrip("\n").split("\t") for l in open(et_path) if l.strip()]
 if all(not cid.startswith(("lt", "gt")) for cid, _ in et):
     text2id = {}
-    for line in open(root / "data" / "refs.tsv"):
+    for line in open(data / "refs.tsv"):
         cid, _, txt = line.rstrip("\n").partition("\t")  # rstrip FIRST: refs.tsv lines end in \n
         text2id.setdefault(txt, cid)
     new = []
@@ -40,7 +42,7 @@ else:
 
 ruler = {l.split("\t")[0] for l in open(et_path) if l.strip()}
 assert ruler, "empty ruler set"
-sp_path = root / "data" / "split.json"
+sp_path = data / "split.json"
 sp = json.load(open(sp_path))
 train = [i for i in sp["train"] if i not in ruler]
 moved = len(sp["train"]) - len(train)

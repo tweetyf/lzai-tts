@@ -165,6 +165,10 @@ samples/                      # listening samples (tracked)
     10M val CE bottoms at step 84k (4.197, better than 3M's best 4.230!) then +0.12 overfit
     climb over 320k steps; the 12.49 % WER came from that 84k CE-best ckpt. Median 8.3 %,
     14/50 perfect.
+  - **10M-last (401k) control eval: WER 14.80 %** — the overfit price tag is exactly **+2.3 pp**
+    vs best.pt's 12.49 %. So much of the "prediction miss" is a *schedule* miss (step budget
+    derived from params, but on a fixed corpus bigger models need FEWER epochs: 10M peaked at
+    52 ep, 3M was still improving at 155 ep). Checkpoint discipline (CE-best) was load-bearing.
   - Interpretation (one line): the two axes are not separable — past ~3M params the corpus,
     not the model, binds; joint scaling would demand data ∝ params (α_p/α_d≈0.5/0.3≈1.7×).
     Next levers, in order: more data (corpus-8x / fix the 976-sentence window loss), then
