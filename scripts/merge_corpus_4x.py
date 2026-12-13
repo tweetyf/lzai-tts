@@ -17,8 +17,9 @@ import json
 from pathlib import Path
 
 SOURCES = [("l", "/run/media/pi/Data2/datasets-tts/corpus-libra-ljs"),   # 22 h LJSpeech texts
-           ("g", "/run/media/pi/Data2/datasets-tts/corpus-libra-gut")]   # ~66 h Gutenberg texts
-OUT = Path("/run/media/pi/Data2/datasets-tts/corpus-libra-4x")
+           ("g", "/run/media/pi/Data2/datasets-tts/corpus-libra-gut"),   # ~52 h Gutenberg round 1
+           ("b", "/run/media/pi/Data2/datasets-tts/corpus-libra-gut2")]  # ~50 h Gutenberg round 2
+OUT = Path("/run/media/pi/Data2/datasets-tts/corpus-libra-8x")
 
 
 def main() -> None:

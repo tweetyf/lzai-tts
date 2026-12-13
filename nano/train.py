@@ -90,6 +90,9 @@ def main() -> None:
     ap.add_argument("--resume", default="", metavar="CKPT",
                     help="continue from checkpoint: path or 'last'/'best' in the run dir "
                          "(model+optimizer+scheduler+step+best and the loss logs are restored)")
+    ap.add_argument("--init-from", default="", metavar="CKPT",
+                    help="warm-start MODEL weights only (fresh optimizer/scheduler/step) — "
+                         "the way to continue training when the corpus changes shape")
     ap.add_argument("--seed", type=int, default=0)
     args = ap.parse_args()
 
@@ -166,6 +169,19 @@ def main() -> None:
         step = start = int(ck.get("step", 0))
         best = float(ck.get("best", ck.get("val_loss", 1e9)))
         print(f"resumed {p} at step {step} (best {best:.4f})")
+    if args.init_from:  # weights only: fresh opt/sched/step, mismatched tensors re-initialized
+        p = Path(args.init_from)
+        if not p.exists():
+            raise SystemExit(f"--init-from {p} not found")
+        ck = torch.load(p, map_location="cpu", weights_only=False)
+        if ck["cfg"] != cfg.to_dict():
+            print("WARNING: init-from cfg differs from built cfg — loading shape-compatible tensors")
+        msd = model.state_dict()
+        kept = {k: v for k, v in ck["model"].items() if k in msd and msd[k].shape == v.shape}
+        skipped = sorted(k for k in msd if k not in kept)
+        model.load_state_dict(kept, strict=False)
+        print(f"init-from {p.name}: {len(kept)}/{len(msd)} tensors copied"
+              + (f", re-initialized {len(skipped)}: {skipped[:4]}…" if skipped else ""))
     model.train()
     print(f"steps={steps} train={len(train_ids)} val={len(val_ids)} device={DEVICE}")
     for ep in range(args.epochs):

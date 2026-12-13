@@ -73,7 +73,8 @@ def main() -> None:
     args = ap.parse_args()
 
     seen = set()
-    for f in ("data/texts_ljspeech.txt", "data/refs.tsv"):         # never resynthesize LJS
+    files = sorted(str(p) for p in Path("data").glob("texts_*.txt")) + ["data/refs.tsv"]
+    for f in files:                             # never resynthesize anything already harvested
         p = Path(f)
         if p.exists():
             for l in p.read_text().splitlines():
