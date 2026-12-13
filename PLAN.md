@@ -123,13 +123,19 @@ clean English corpus. Override the raw root with `--out-dir` / `--corpus-dir` /
 
 ```
 PLAN.md, README.md
-docs/TECHNICAL_REPORT.md      # Libra analysis (done)
-scripts/                      # corpus builder, tokenizer round-trip test, bench
-nano/                         # text, tokenizer wrapper, data prep, model, train, sample, eval
-data/                         # corpus + vocab artifacts (gitignored except seed texts)
-models/                       # downloaded tokenizer + training runs (gitignored)
-samples/                      # listening samples (tracked)
+docs/                       # technical report + learning/case-study notes
+scripts/                    # corpus builder/harvesters, fleet chains, eval + GRPO wrappers
+nano/                       # text, tokenizer wrapper, data prep, model, train, sample, eval
+data/  data8x/              # per-era training artifacts (vocab/split/refs tracked; frames.gitignored)
+models/runs/<variant_g4_era_tag>/   # one dir per training run (gitignored)
+samples/<era_tag>_<variant>/        # one dir per eval run: wavs + wer.json (untracked since 2026-12-08)
+pools/                      # GRPO rollout pools (evidence tracked)
+/run/media/pi/Data2/datasets-tts/   # raw teacher roots on x811 drive; z270 mounts via sshfs
 ```
+
+Era tags: `big` = 22 h (ljs), `big88` = 74 h (4x), `big88w` = warm-start on ~130 h (8x).
+(Dec 13 tidy: old `pools/samples/` archive merged back into `samples/` — scripts and docs
+already pointed there.)
 
 ## Log
 
@@ -177,6 +183,10 @@ samples/                      # listening samples (tracked)
   models/runs/nano1M_g4_big deleted; README results table + PLAN variant ladder now start at
   nano3M. The numbers stay in the dated logs and learning docs (0.88M→35.6 % is still the basis
   of the 22 h α_params≈0.48 estimate) — history without live code.
+  Folder tidy: `pools/samples/` (an old archive of 22 h-era eval dirs + teacher demo wavs that
+  had drifted out of sync with every script path) merged back into `samples/`; `pools/` now holds
+  only GRPO pools. Convention documented in both layout sections: models/runs/<variant_g4_era>/,
+  samples/<era_tag>_<variant>/ with era tags big (22 h) / big88 (74 h) / big88w (8x-warm).
 - 2026-12-11 (later): **3-GPU weighted scale-out (final config)** — added --weights/--worker
   to make_teacher_corpus: worker k owns a residue bucket of the GLOBAL text index sized to
   its measured utts/min, so all workers end simultaneously. Rebalanced once from the

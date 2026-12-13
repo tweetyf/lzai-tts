@@ -40,10 +40,14 @@ ruler (Gutenberg-era texts, whisper base.en, word-weighted).
 ```
 nano/       model + train + sample + eval + grpo (phonemes, tokenizer wrapper, data prep)
 scripts/    teacher corpus builder + harvesters (ljs/gutenberg), eval + GRPO round wrappers
-data/       training artifacts (texts/vocab/splits tracked; heavy stuff gitignored)
-/run/media/pi/Data2/datasets-tts/   raw teacher corpora (wavs + codes; ljs 22 h, gut 4x in flight)
-models/     tokenizer download + training runs (gitignored)
-samples/    eval outputs — wer.json is COMMITTED (evidence rule)
+data/       4x-era training artifacts (texts/vocab/splits tracked; frames/npz gitignored)
+data8x/     8x-era training artifacts (same split; the 2026-12-13+ experiments use this)
+/run/media/pi/Data2/datasets-tts/   raw teacher roots: corpus-libra-{ljs,gut,gut2} + merged
+                                    4x/8x roots (wavs + codes; ~74 h → ~130 h)
+models/     tokenizer download + training runs — one dir per run (gitignored)
+samples/    one dir per EVAL run (name = era_tag + variant, e.g. big88_nano3M): sampled wavs +
+            wer.json — evidence lives here on disk; NOT committed since 2026-12-08
+pools/      GRPO rollout pools (pool.json evidence tracked)
 ```
 
 ## Quickstart (uses `~/torch_env`)
