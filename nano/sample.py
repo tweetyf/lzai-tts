@@ -40,6 +40,9 @@ def main() -> None:
     ap.add_argument("--text", default="")
     ap.add_argument("--texts-file", default="")
     ap.add_argument("--out-dir", default="samples/nano")
+    ap.add_argument("--mean-codes", default="",
+                    help="per-group mean codes npy (default: data/mean_codes.npy — point at "
+                         "the CURRENT era's artifacts, e.g. dataall/mean_codes.npy)")
     ap.add_argument("--tokenizer-dir", default="")
     ap.add_argument("--no-decode", action="store_true")
     ap.add_argument("--temperature", type=float, default=0.7)
@@ -62,7 +65,7 @@ def main() -> None:
 
     model, cfg, vocab = load_model(args.ckpt)
     char2id = {c: i + 3 for i, c in enumerate(vocab["chars"])}
-    mean_codes = np.load("data/mean_codes.npy")
+    mean_codes = np.load(args.mean_codes or "data/mean_codes.npy")
     cps = vocab.get("cps_phonemes", 5.0)  # phonemes/sec — data-derived, not Libra's 13.8 chars/s
 
     tok = None

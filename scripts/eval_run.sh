@@ -10,9 +10,10 @@ CKPT=${1:?usage: eval_run.sh <best.pt> [name]}
 NAME=${2:-$(basename "$(dirname "$CKPT")")}
 TEXTS=${TEXTS:-data/eval_texts.txt}
 REFS=${REFS:-data/refs.tsv}
+MEANCODES=${MEANCODES:-data/mean_codes.npy}
 PY=~/torch_env/bin/python
 cd "$(dirname "$0")/.."
-$PY -m nano.sample --ckpt "$CKPT" --texts-file "$TEXTS" \
+$PY -m nano.sample --ckpt "$CKPT" --texts-file "$TEXTS" --mean-codes "$MEANCODES" \
     --out-dir "samples/$NAME" --temperature 0.2 2>&1 | grep -viE "sox|flash-attn|warning:|http|proceed|double-check|path var"
 $PY -m nano.eval_wer --gen-dir "samples/$NAME" --refs "$REFS" \
     --out "samples/$NAME/wer.json" 2>&1 | grep -v "language parameter"
