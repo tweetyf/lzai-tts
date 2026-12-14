@@ -44,10 +44,13 @@ ruler (Gutenberg-era texts, whisper base.en, word-weighted).
 ```
 nano/       model + train + sample + eval + grpo (phonemes, tokenizer wrapper, data prep)
 scripts/    teacher corpus builder + harvesters (ljs/gutenberg), eval + GRPO round wrappers
-data/       4x-era training artifacts (texts/vocab/splits tracked; frames/npz gitignored)
-data8x/     8x-era training artifacts (same split; the 2026-12-13+ experiments use this)
-/run/media/pi/Data2/datasets-tts/   raw teacher roots: corpus-libra-{ljs,gut,gut2} + merged
-                                    4x/8x roots (wavs + codes; ~74 h → ~130 h)
+data/       shared text assets: harvest baselines (texts_*.txt) + THE RULER (eval_texts.txt,
+            200 utts since 2026-12-14; old 50 = first 50 lines, subset scorer wer_subset.py)
+dataall/    current-era training artifacts (all data, ~130 h; frames gitignored)
+/run/media/pi/Data2/datasets-tts/corpus-libra-all/   THE teacher corpus: one physical root,
+            78,011 deduped utts (ljs 22 h + gutenberg x2), prefixed ids = ruler keys
+                                    (old roots corpus-libra-{ljs,gut,gut2,4x,8x,tts} were
+                                     consolidated into it and deleted 2026-12-14)
 models/     tokenizer download + training runs — one dir per run (gitignored)
 samples/    one dir per EVAL run (name = era_tag + variant, e.g. big88_nano3M): sampled wavs +
             wer.json — evidence lives here on disk; NOT committed since 2026-12-08

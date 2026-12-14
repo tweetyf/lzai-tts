@@ -126,16 +126,18 @@ PLAN.md, README.md
 docs/                       # technical report + learning/case-study notes
 scripts/                    # corpus builder/harvesters, fleet chains, eval + GRPO wrappers
 nano/                       # text, tokenizer wrapper, data prep, model, train, sample, eval
-data/  data8x/              # per-era training artifacts (vocab/split/refs tracked; frames.gitignored)
+data/                       # shared text assets: harvest baselines + THE RULER (200 utts)
+dataall/                    # current-era artifacts (frames.gitignored; one dir per corpus era)
 models/runs/<variant_g4_era_tag>/   # one dir per training run (gitignored)
 samples/<era_tag>_<variant>/        # one dir per eval run: wavs + wer.json (untracked since 2026-12-08)
 pools/                      # GRPO rollout pools (evidence tracked)
-/run/media/pi/Data2/datasets-tts/   # raw teacher roots on x811 drive; z270 mounts via sshfs
+/run/media/pi/Data2/datasets-tts/corpus-libra-all/   # THE teacher corpus, one physical root
+                                    # (x811 drive; z270 mounts via sshfs) — 78,011 deduped utts
 ```
 
-Era tags: `big` = 22 h (ljs), `big88` = 74 h (4x), `big88w` = warm-start on ~130 h (8x).
-(Dec 13 tidy: old `pools/samples/` archive merged back into `samples/` — scripts and docs
-already pointed there.)
+Era tags: `big` = 22 h (ljs), `big88` = 74 h (4x), `big88w` = warm-start on ~130 h (8x),
+`all` = consolidated 130 h. (2026-12-14: corpus roots corpus-libra-{ljs,gut,gut2,4x,8x,tts}
+consolidated into corpus-libra-all and deleted; ruler grew 50→200 utts, noise ±2.5→~±1 pp.)
 
 ## Log
 
