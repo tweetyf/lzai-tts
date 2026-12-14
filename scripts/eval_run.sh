@@ -2,7 +2,9 @@
 # P4: evaluate a trained variant on the held-out split (sample -> ASR -> WER).
 #   scripts/eval_run.sh models/runs/nano3M_g4_big88/best.pt big88_nano3M
 #   REFS=dataall/refs.tsv scripts/eval_run.sh <ckpt> <name>   # new-corpus era
-# temperature 0.2: small AR models ramble at the 0.7 default (measured on overfit16).
+# temperature: was 0.2 (small AR models ramble at the 0.7 default — measured on overfit16);
+# raised to 0.3 on 2026-12-14 per user call (Libra ships 0.5+top-k50). Override with TEMP=...
+: "${TEMP:=0.3}"
 # Ruler = data/eval_texts.txt: 200 utts since 2026-12-14 (old +-2.5pp-noise 50-utt
 # subset scores via scripts/wer_subset.py from the per-utt wer.json rows).
 set -euo pipefail
