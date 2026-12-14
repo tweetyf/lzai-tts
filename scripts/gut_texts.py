@@ -1,14 +1,22 @@
 #!/usr/bin/env python
-"""Harvest ~35k clean English sentences from Project Gutenberg for corpus-4x.
+"""Harvest clean English sentences from Project Gutenberg for corpus harvests.
 
 LJSpeech is itself a read of public-domain classics, so Gutenberg keeps the
 register/distribution consistent (and its books are disjoint from LJSpeech's).
 Plain-text fetches are tiny (~1 MB/book) and retry per book for flaky Wi-Fi.
 
-  ~/torch_env/bin/python scripts/gut_texts.py --target 35000 -o data/texts_gutenberg.txt
+  ~/torch_env/bin/python scripts/gut_texts.py --target 150000 \
+      --o data/texts_gutenberg_3.txt \
+      --corpus-jsonl /run/media/pi/Data2/datasets-tts/corpus-libra-all/corpus.jsonl
 
-Same filter family as the LJSpeech harvest: 10..200 chars, printable-ASCII
-charset, dedupe exact, dedupe vs data/texts_ljspeech.txt + refs.tsv.
+Book supply = the curated BOOK_IDS first, then every /ebooks/<n> id linked on
+Gutenberg's top-downloads page (popularity order; non-English books mostly die
+in the charset filter). Same filter family as the LJSpeech harvest: 10..200
+chars, printable-ASCII charset. Dedupe sources: all data/texts_*.txt + refs.tsv
+(prior harvests) + the CURRENT corpus.jsonl if given — that file IS the single
+source of truth and also contains the 200-utt ruler texts, so a --corpus-jsonl
+harvest can never re-synthesize something the model has already trained on or
+is graded on (P7 lesson: repeated texts are information-free).
 Output: one sentence per line (make_teacher_corpus.py derives ids itself).
 """
 
@@ -70,6 +78,11 @@ def main() -> None:
     ap.add_argument("--target", type=int, default=35000)
     ap.add_argument("--per-book-cap", type=int, default=12000)
     ap.add_argument("--o", default="data/texts_gutenberg.txt")
+    ap.add_argument("--corpus-jsonl", default="",
+                    help="current corpus (single source of truth: contains every already-"
+                         "synthesized text INCLUDING ruler utts) — never re-harvest those")
+    ap.add_argument("--top-url", default="https://www.gutenberg.org/browse/scores/top",
+                    help="scrape extra book ids (popularity order) from this page; '' disables")
     args = ap.parse_args()
 
     seen = set()
@@ -79,9 +92,24 @@ def main() -> None:
         if p.exists():
             for l in p.read_text().splitlines():
                 seen.add(l.split("\t", 1)[-1].strip().lower())
+    if args.corpus_jsonl:                       # corpus is truth: covers old harvests AND ruler
+        import json
+        for line in Path(args.corpus_jsonl).read_text().splitlines():
+            seen.add(json.loads(line)["text"].lower())
+
+    extra = []
+    if args.top_url:                            # popularity-ranked supply beyond the curated 60
+        try:
+            html = urllib.request.urlopen(args.top_url, timeout=60).read().decode("utf-8", "replace")
+            for m in re.findall(r"/ebooks/(\d+)", html):
+                if int(m) not in set(BOOK_IDS) and int(m) not in {int(x) for x in extra}:
+                    extra.append(int(m))
+            print(f"top-page supply: +{len(extra)} extra book ids", flush=True)
+        except Exception as e:
+            print(f"top-page fetch failed ({e!r}) — curated list only", flush=True)
 
     books: list[list[str]] = []
-    for pid in BOOK_IDS:
+    for pid in BOOK_IDS + extra:
         raw = fetch_book(pid)
         if not raw:
             continue
