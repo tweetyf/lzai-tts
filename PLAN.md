@@ -182,8 +182,8 @@ already pointed there.)
   **training step silently ran the wrong experiment** — z270's repo was still at `bcb0261` when
   the chain launched (the passthrough commit `0f874ac` was pushed but the z270 pull in that
   command had already run; reflog proved it), so the *old* train_z270.sh ate CORPUS/INIT →
-  10M from scratch on the old 4x corpus for 87k steps. Eval 15.03 % (kept and renamed
-  `nano10M_g4_big88_rerun` / `samples/big88_nano10M_rerun` — mislabeled `big160w` no more).
+  10M from scratch on the old 4x corpus for 87k steps. Eval 15.03 % (numbers captured here in
+  the log; run + sample dirs deleted after renaming, `big160w` mislabel gone with them).
   The rerun is actually a **free robustness probe**: its best CE 4.1988@68k ≈ the original
   4.1967@84k, yet ruler WER 15.03 % vs 12.49 % ⇒ **the fixed-50 ruler carries ~±2.5 pp noise**;
   treat single-point WER diffs < ~3 pp as seed noise (CE must be a poor proxy at this scale,
