@@ -49,7 +49,7 @@ lt00911	With all this, the inmates were crowded together at night to such a degr
 lt00953	Mr. Brown also, much to his own credit, brought about the abandonment of the practice of ironing all prisoners as a matter of course.
 lt01002	the Society pursued its laudable undertaking with remarkable energy and great singleness of purpose.
 bt00827	I never dreamed of it then as I watched; no one on earth dreamed of that unerring missile.
-bt01251	Rather go out of the way!
+bt15243	The noise of the hall became more audible.
 bt03261	Then slowly the hissing passed into a humming, into a long, loud, droning noise.
 bt04258	Tweedie saw an Irish girl of twenty-three, with an imperforate os uteri, who had menstruated only scantily since fourteen and not since her marriage.
 bt05301	It hardly seemed a fair fight to me at that time.
@@ -58,7 +58,7 @@ bt05450	At the corner of Grafton Street a short fat man was putting two handsome
 bt05850	We could thus take care of a snow-storm by diminishing the bulk of material to be handled.
 bt05872	I fully admit that the camel, for instance, is an excessively temperate person; but he has several stomachs to entertain himself with, and I have only one.
 bt06390	Under cover of this I pushed on, wet and shivering now, towards my own house.
-bt07180	All the trees, with all their laden branches; all the shrubs, and ferns, and grasses; the message-carrying air; all these unceasingly were active.
+bt05174	Everything that one does seems, no matter how right it may be, to bring on the very thing which is most to be deplored.
 bt07671	The smallest, where the spine tapers away into the tail, is only two inches in width, and looks something like a white billiard-ball.
 bt07824	But that man said he did not repent of what he had done, Joseph.
 bt08197	Unwittingly here a secret has been divulged, which perhaps might more properly, in set way, have been disclosed before.
@@ -84,23 +84,23 @@ bt14822	Why, we find that my sister is already being taught, without our knowing
 bt14843	That was really very prettily turned.
 bt15896	Tomorrow morning you will look upon it all quite differently; soon everything will be just as it was before.
 bt16119	Morris took me to the hotel where our rooms had been ordered by telegraph, he being the one who could best be spared, since he does not speak any foreign language.
-bt16344	And you can say that!
+bt21195	Sulikowski relates an instance of congenital fetation in the umbilicus of a girl of fourteen, who recovered after the removal of the anomaly.
 bt18046	Would you believe it, Ivan, that that lacerates my sentiments?
-bt18257	Then, alas!
+bt11769	The sutures were removed on the ninth day, and the wound had healed except at the point of penetration.
 bt19262	We have light enough from the street.
 bt19866	And how he will laugh!" "Vile slut!
 bt20005	The bread and cheese amounts to 540 quartern loaves and 470 pounds of cheese.
 bt20398	It wore an expression of gayety, kindness and cordiality. "Maybe I shall not live through the coming day," he said to Alyosha.
 bt20496	Do not love gold and silver, do not hoard them....
-bt21556	They have done nothing.
+bt22843	Yet I believe five women out of six, in my place, would see it as clearly as I do.
 bt22641	28, 1906 1907 865,688 Making Metallic Films or Flakes. . . .Jan.
 bt23633	If you feel towards me, in one particular, as you might if I was a lady, give me the full claims of a lady upon your generous behaviour.
-bt24138	I want to embrace.
+bt23241	Fanton-Touvet saw a boy of nine who had never had teeth, and Fox a woman who had but four in both jaws; Tomes cites several similar instances.
 bt24492	But Thou didst think too highly of men therein, for they are slaves, of course, though rebellious by nature.
 bt24698	In addition to the familiar caudal projection of the human fetus, Dickinson mentions a group of other vestigial remains of a former state of things.
 bt25228	Rayer has seen three kidneys united and formed like a horseshoe.
 bt27634	Sir Moses Montefiore is a recent example of an active centenarian.
-bt27819	No one had been there.
+bt28105	So that for a month, for a whole month, this had been going on, a secret from him, till the very arrival of this new man, and he had never thought of him!
 bt27927	Mitya spat on the ground, and strode rapidly out of the room, out of the house, into the street, into the darkness!
 bt27939	Went away?" cried Mitya. "When did she go?" "Why, as soon as she came.
 bt28128	Mitya looked at his hands again. "That's blood, Fenya," he said, looking at her with a strange expression. "That's human blood, and my God! why was it shed?
@@ -109,15 +109,15 @@ bt28939	Three or four times a day he took a powder made of herbs to which he nat
 bt29456	At the present day in New York there is a blind billiard expert who occasionally gives exhibitions of his prowess.
 bt30742	Amatus Lusitanus speaks of vomiting and diarrhea occurring each time a certain Spaniard ate meat.
 bt31076	The urine was free from albumin and sugar, and the next morning the little one had perfectly recovered.
-gt00495	Sleep well to-night.
+gt15647	Bennet was really in a most pitiable state.
 gt01467	I shall be killed if—" "Silence!
 gt01783	I have promised that someone should watch for him and give him instant notice if any new object should appear in sight.
-gt02319	CHAPTER 89.
-gt02544	The Try-Works.
+gt25962	Forster, and the probability of her being yet more imprudent with such a companion at Brighton, where the temptations must be greater than at home.
+gt31483	As a basis of comparison, a district of thirty-six city blocks in the form of a square was assumed.
 gt03541	Such pursuits as these consumed the scant pocket-money of the boy very rapidly.
 gt03797	It would be a compact of convenience, and the world would be satisfied.
 gt04075	Darcy only can answer." "But if he does it any more, I shall certainly let him know that I see what he is about.
-gt04162	Hey?—how's that?" "They lie—that's how." "Looky here—mind how you talk to me; I'm a-standing about all I can stand now—so don't gimme no sass.
+gt06514	It was not in the first few moments that I saw all these things, though I saw more of them in the first moments than might be supposed.
 gt04364	They followed the bend of the river, and at last came upon their friend the Lion, lying fast asleep among the poppies.
 gt04544	It was about this time that Dorothy woke from her long sleep and opened her eyes.
 gt05577	He scrutinised the reverse of these living medals some five minutes, then pronounced sentence.
@@ -133,7 +133,7 @@ gt09319	I could see nothing of the room except the shining of the fire in the wi
 gt10661	Yet notwithstanding all this, the boy grew more and more melancholy and pale and dejected.
 gt10940	By that time everything we had in the world was on our raft, and she was ready to be shoved out from the willow cove where she was hid.
 gt11490	It was starlight, and very still.
-gt11904	He had found a longish fir-tree lying felled and trimmed in the enclosure, and with the help of Hunter he had set it up at the corner of the log-house where the trunks crossed and made an angle.
+gt10590	Some one has evidently been telling tales.
 gt12153	Had he never owned his affection to yourself?" "Oh, no; but if mama had not objected to it, I dare say he would have liked it of all things.
 gt12195	Palmer is the kind of man I like." CHAPTER XXI.
 gt12203	Bingley; and the train of agreeable reflections which her observations gave birth to made her perhaps almost as happy as Jane.
@@ -142,7 +142,7 @@ gt12672	Linton. "Hush, this moment!
 gt13077	I gave him a lock of my hair set in a ring when he was at Longstaple last, and that was some comfort to him, he said, but not equal to a picture.
 gt13199	Impossible now to remain longer by myself: I must go to Mrs.
 gt13281	This is my advice.
-gt13772	I want to go home.
+gt03392	The friendliness of his disposition made him happy in accommodating those, whose situation might be considered, in comparison with the past, as unfortunate.
 gt14269	Come, I only want one word from you.
 gt14322	The indicator was composed of several wheels; on the circumference of each wheel were the numerals; and one wheel had fractions.
 gt14584	One blinding flash after another came, and peal on peal of deafening thunder.
@@ -152,7 +152,7 @@ gt16002	He disappeared one day, and although I sent men everywhere that it was l
 gt16111	They were all three of the loftiest stature of women.
 gt17263	I am sure if I knew of any thing she would like, I would send all over the town for it.
 gt17399	Good-night, my—" He stopped, bit his lip, and abruptly left me.
-gt18316	Benton, an actual United States Senator, proved an overwhelming disappointment—for he was not twenty-five feet high, nor even anywhere in the neighborhood of it.
+gt26888	Rochester, if you supplicated for it with an eye like that.
 gt18461	I am alone and miserable; man will not associate with me; but one as deformed and horrible as myself would not deny herself to me.
 gt19469	House was jammed again that night, and we sold this crowd the same way.
 gt19783	Yet we have seen that by his baleen it is impossible correctly to classify the Greenland whale.
@@ -164,15 +164,15 @@ gt21592	There was one very strong argument in favor of this idea—namely, that 
 gt22510	Nothing is too small.
 gt22707	The king he give me a left-handed look out of the corner of his eye, and so I knowed enough to talk on the right side.
 gt23014	Arthur by direction remained outside.
-gt23240	I looked at it; I smiled at the speaking likeness: I was absorbed and content. "Is that a portrait of some one you know?" asked Eliza, who had approached me unnoticed.
+gt11821	He poured out his evidence by that sad bed to the people who came running in, Iago among them; but when he spoke of the handkerchief, Emilia told the truth.
 gt24072	CHAPTER XL. "Well, Miss Dashwood," said Mrs.
-gt24331	He never does.
+gt04437	I read these words over and over again: I felt that an explanation belonged to them, and was unable fully to penetrate their import.
 gt25280	What love has she for me?
 gt25619	Upton to please calculate for him its cubic contents in centimetres.
-gt26854	My dear mother gone!
-gt27054	Reynolds replied, that he was; adding, "But we expect him to-morrow, with a large party of friends." How rejoiced was Elizabeth that their own journey had not by any circumstance been delayed a day!
+gt26093	He was the elected Xerxes of vast herds of wild horses, whose pastures in those days were only fenced by the Rocky Mountains and the Alleghanies.
+gt13175	Had Edward been intentionally deceiving her?
 gt31056	Preece, F.R.S., remarked: "Many unkind things have been said of Mr.
-gt31798	A franchise having been obtained from the city, the work of laying the underground conductors began in the late fall of 1881, and was pushed with almost frantic energy.
+gt02159	Dorothy ate a hearty supper and was waited upon by the rich Munchkin himself, whose name was Boq.
 gt32328	As soon as I was out of sight of his house, I sat down and ate it.
 gt34072	Tell me what I am to do, and I shall not falter!" Van Helsing laid a hand on his shoulder, and said:-- "Brave lad!
 gt34743	A vision, as it seemed to me, had risen at his side.
