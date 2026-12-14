@@ -6,10 +6,11 @@ reusing the frozen Qwen3-TTS-12Hz codec decoder (114M — infrastructure, not co
 our budget). We climb a parameter × data scaling ladder on a 2014 GTX 970M, measuring
 every step; the flagship so far is **nano3M (2.48M trainable params)**.
 
-## Performance so far (held-out gate: 50 unseen utterances, faster-whisper base.en, temp 0.2)
+## Performance so far (held-out gate: unseen utts, faster-whisper base.en, temp 0.2; the ruler grew 50→200 utts on 2026-12-14 — rows below marked 200-utt use the new ruler, all others are the legacy 50-utt ruler)
 
 | model | trainable params | held-out WER | notes |
 |---|---|---|---|
+| **nano10M** (130 h `dataall`, from scratch, 152k steps) | 10.93M | **12.3 %** (200-utt) / 13.6 % (old-50 subset) | first 200-ruler baseline (noise ~±1 pp); 57/200 utts perfect; val CE still falling at cutoff (under-trained); paired Δ vs 74 h best on the shared 50 = +1.2 pp CI [−1.2,+3.5] ⇒ ties the honest 74 h plateau, does not yet beat it |
 | **nano3M** (22 h corpus, 282k steps) | 2.48M | **22.3 %** | median 18 %, 22/50 utts ≤ 15 %, one perfect; intelligible + still fuzzy (groups 4–15 mean-filled) |
 | **nano3M** (74 h corpus, 251k steps) | 2.48M | **15.7 %** | pure data axis ×3.3 h: prediction ~14 %, landed 15.7 % (α_data≈0.30); median 11 %, 30/50 ≤ 15 %, 10/50 perfect |
 | **nano10M** (74 h corpus, 401k steps) | 10.93M | **12.5 %** | prediction ~8 % — **missed**: params ×4.4 → WER only ×0.795, α_params drops to **0.16**; val CE bottoms at step 84k (4.197, *better* than 3M's 4.230) then climbs — data-bound overfit, capacity outruns corpus. Final ckpt (401k) evals at 14.8 % — overfit costs exactly +2.3 pp |
@@ -23,8 +24,12 @@ only ×0.795 (**α_params≈0.16**) — the param slope flattens once the corpus
 saturated. **P7 falsified the naive data axis**: doubling to 130 h with the *same* 60
 Gutenberg books' leftovers changed nothing (paired CI crosses 0) — more data must mean
 *different* data. And the 50-utt ruler itself carries **±2.5 pp noise** (measured via a
-same-config rerun at identical CE), so single-point gaps < ~3 pp are not real. All points use the same fixed 50-utt
-ruler (Gutenberg-era texts, whisper base.en, word-weighted).
+same-config rerun at identical CE), so single-point gaps < ~3 pp are not real. All legacy
+points use the fixed 50-utt ruler (whisper base.en, word-weighted); since 2026-12-14 the
+ruler is 200 utts (~±1 pp) with the old 50 kept as comparable subset. **P8** (130 h novel
+data, from scratch) landed 12.30 % full / 13.64 % subset — a statistical tie with the 74 h
+plateau, but under-trained at the step budget, so the novelty axis stays open pending a
+longer run.
 
 ## Docs
 

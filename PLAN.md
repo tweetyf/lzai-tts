@@ -141,6 +141,31 @@ consolidated into corpus-libra-all and deleted; ruler grew 50→200 utts, noise 
 
 ## Log
 
+- 2026-12-14: **P8 — one corpus + 200-utt ruler + 130 h from-scratch 10M: 12.30 % full / 13.64 %
+  old-50 subset ⇒ ties the 74 h plateau, does not yet beat it.** Chain (p8_chain.sh) ran
+  unattended: prepare `dataall` kept 70,092 utts / 124.7 h, ruler evicted from train
+  (train=66,417 val=3,694) → z270 2080 Ti 152,240 steps (55 epochs, ~6.6 h, sanity gate passed).
+  Val CE best 4.0865 @152k = *the final step* — under-trained at cutoff (train→val gap +0.18 nats,
+  no overfit sign yet, unlike big88's +0.63 with val rising after 84k). Eval first covered only
+  181/200: 3 ruler utts exceed sample.py's 172-char window (194/203/204), 16 more sampled but
+  never scored; repaired by re-drawing all 19 seeded (20261214+1) with a ≤172-char filter added
+  to ruler_expand.py — leak check 0/200 exact texts in dataall train (corpus dedup keys on
+  text.lower(), prepare evicts ruler ids; both guards verified). Bug: nano.sample hardcoded
+  data/mean_codes.npy and died post-consolidation — fixed (--mean-codes flag + MEANCODES env in
+  eval_run.sh; data copy restored as symlink into dataall).
+  - **Result on the new ruler: 12.30 %** (3,448 ref words; bt 11.1 / gt 12.2 / lt 13.4 %;
+    57/200 utts at 0 % WER) — first point on the 200 ruler, noise ~±1 pp by construction.
+    Old-50 subset **13.64 %** vs big88-best 12.49 %: paired bootstrap Δ +1.16 pp
+    CI [−1.19, +3.52] crosses 0 ⇒ vs the honest ~14–15 % 74 h plateau this is a tie at best —
+    and confounded by exposure: same 150k-step budget = 55 epochs on 130 h vs ~110 on 74 h.
+    The data-novelty axis is *not* falsified, it's under-measured; the clean follow-up is
+    extending the 130 h run to ~300k steps (removes the under-training confound; the model
+    shows zero overfit at 152k).
+  - Ruler provenance: first 50 lines = legacy subset (scripts/wer_subset.py scores both);
+    dataall/{vocab,split,refs.tsv} committed; full-200 and subset must be quoted together.
+  - Open axes after P8: (a) 130 h × 300k steps; (b) groups-8 fuzziness axis (~7 h, idle GPUs);
+    (c) 30M capacity probe (α_params≈0.16 predicts ~2 pp at best).
+
 - 2026-12-11: **corpus-4x + 10M campaign launched** (goal: 22.31% → single digits; 22 h/3M is
   now the proven ceiling of that corpus, GRPO round-1 was null, so the two remaining axes are
   data and capacity — one at a time, data first per the opened overfit gap).
