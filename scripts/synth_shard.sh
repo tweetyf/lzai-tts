@@ -8,6 +8,10 @@
 # Speed-weighted:  WEIGHTS=23,14,6 WORKER=0 GPU=0 scripts/synth_shard.sh
 # (WEIGHTS = utts/min per worker; each worker then owns a proportional residue
 #  bucket of the GLOBAL text index, so all workers finish at the same time.)
+# NOTE (x811 970M worker, 2026-12-14): SHARE must be the *actual mountpoint*
+# (/run/media/pi/Data2), not a dir under it — mountpoint -q would otherwise spin
+# the remount loop forever. OUT may live below SHARE. Progress goes to $LOG
+# (/tmp/synth_worker_<TAG>.log), independent of wherever nohup's stdout points.
 set -u
 : "${GPU:?}"
 SHARD=${SHARD:-0}; NSHARD=${NSHARD:-1}
