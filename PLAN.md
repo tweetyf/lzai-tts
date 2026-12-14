@@ -93,11 +93,11 @@ clean English corpus. Override the raw root with `--out-dir` / `--corpus-dir` /
 - **P5 — RL polish** ✅ attempted: full cached-round GRPO (`nano/grpo.py`, docs/GRPO_NOTES.md)
   rather than rejection sampling — round 1 null (CI crosses 0); shelved at this scale,
   literature-consistent (RL wins are ≥100M). See Log 2026-12-10.
-- **P6 — scale-out campaign (✅ done Dec 12–13)**: data-first worked (22.3→15.7 % on 74 h,
-  α_data≈0.29, prediction band hit); nano10M then showed the param slope collapses on
-  saturated data (15.7→12.5 % — under-predicted gain: α_params≈0.16 at 74 h, val CE bottoms
-  at 84k then overfits). Verdict: data is the binding constraint; Log 2026-12-13 has the
-  joint-scaling reading. Runbook + results in Logs 2026-12-11/13.
+- **P6/P7 — scale-out campaign (✅ done Dec 13)**: data-first worked at 22→74 h (22.3→15.7 %,
+  α_data≈0.29, prediction band hit); then both axes failed honestly — nano10M@74 h overfit
+  (α_params≈0.16, CE bottoms at 84k) and the 8x warm-start showed *same-books* data doubling
+  changes nothing (15.4 %, CI crosses 0). Ruler noise ±2.5 pp measured; true 10M plateau
+  ~14–15 %. Verdict: we are data-**novelty**-bound, not data-bound. Logs 2026-12-11→14.
 
 ## Success criteria
 
@@ -178,6 +178,24 @@ already pointed there.)
     not the model, binds; joint scaling would demand data ∝ params (α_p/α_d≈0.5/0.3≈1.7×).
     Next levers, in order: more data (corpus-8x / fix the 976-sentence window loss), then
     capacity; tuning 10M's LR/steps could claw a bit but is not the binding constraint.
+  - **P7b — nano10M warm-start on 8x (150k steps, LR 3e-4): WER 15.38 %** (pred ~10.4 % —
+    falsified, but read the curve first): val CE on 8x-val was **4.0651 at step 4000** — i.e.
+    what the *original* 4x-84k model scored upon first seeing 8x val — jumped to ~4.10 (full-LR
+    warm shock), recovered to a 4.082 plateau, **never back below the starting 4.0651**. So
+    150k steps on +56 h of brand-new training data could not beat the model that had never seen
+    it; best.pt therefore = the step-4000 shock-phase ckpt. Paired bootstrap vs the 12.49 run:
+    **+2.58 pp, 95 % CI [−0.52, +5.04] — crosses 0** (noise probe: 4x rerun 15.03 at equal CE).
+  - **The real P7 finding**: the second Gutenberg harvest is ~information-free — same 60 books'
+    leftovers, same voice, same register, same length profile. **The data axis is saturated at
+    ~74 h for this harvest strategy**; marginal data ≠ new data. Second-order lessons: CE-best
+    ckpt selection is fragile when the *ruler* lives in a narrower register (LJS-era) than the
+    val mix; and full-LR warm starts shock a converged model (warmup 200, lr 3e-4 → +0.035 CE
+    spike before recovery) — use lr/3 + longer warmup if warm-starting again.
+  - **Ladder correction under noise**: 10M@74 h now has three points — 12.49 / 15.03 / 15.38.
+    Treat 12.49 as the lucky tail; the honest 10M plateau on this corpus is ~14–15 %, so the
+    3M→10M param gain (15.7 → ~14.8) is *inside* the ±2.5 pp noise band. All future A/B claims
+    need paired tests, and the ruler should grow from 50 utts (±2.5 pp) to ~200 (±~1 pp)
+    before small gaps are trusted.
 - 2026-12-13 (P7 misfire + a ruler-noise discovery): p7_chain completed end-to-end but its
   **training step silently ran the wrong experiment** — z270's repo was still at `bcb0261` when
   the chain launched (the passthrough commit `0f874ac` was pushed but the z270 pull in that
