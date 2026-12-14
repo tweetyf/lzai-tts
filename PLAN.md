@@ -178,6 +178,20 @@ already pointed there.)
     not the model, binds; joint scaling would demand data ∝ params (α_p/α_d≈0.5/0.3≈1.7×).
     Next levers, in order: more data (corpus-8x / fix the 976-sentence window loss), then
     capacity; tuning 10M's LR/steps could claw a bit but is not the binding constraint.
+- 2026-12-13 (P7 misfire + a ruler-noise discovery): p7_chain completed end-to-end but its
+  **training step silently ran the wrong experiment** — z270's repo was still at `bcb0261` when
+  the chain launched (the passthrough commit `0f874ac` was pushed but the z270 pull in that
+  command had already run; reflog proved it), so the *old* train_z270.sh ate CORPUS/INIT →
+  10M from scratch on the old 4x corpus for 87k steps. Eval 15.03 % (kept and renamed
+  `nano10M_g4_big88_rerun` / `samples/big88_nano10M_rerun` — mislabeled `big160w` no more).
+  The rerun is actually a **free robustness probe**: its best CE 4.1988@68k ≈ the original
+  4.1967@84k, yet ruler WER 15.03 % vs 12.49 % ⇒ **the fixed-50 ruler carries ~±2.5 pp noise**;
+  treat single-point WER diffs < ~3 pp as seed noise (CE must be a poor proxy at this scale,
+  or the ruler is — probably both, consistent with the GRPO bootstrap CI).
+  Fixed process: `scripts/p7_warm.sh` now (a) pulls z270 + greps the passthrough before launch,
+  (b) asserts the train log shows `init-from` AND `train=66690` within 4 min or aborts.
+  Real warm run `nano10M_g4_big88w` launched 19:07 (150k steps, ~6.6 h, WER ≈ 02:30–03:00);
+  prediction unchanged at ~10.4 % but now with an honest ±2.5 pp error bar.
 - 2026-12-13 (cleanup): **retired the bottom ladder rungs** — nano100k/nano300k/nano1M removed
   from VARIANTS/budgets, dead scripts deleted (smoke_ladder, big_ladder, ljs_prep, bestof_probe),
   models/runs/nano1M_g4_big deleted; README results table + PLAN variant ladder now start at
