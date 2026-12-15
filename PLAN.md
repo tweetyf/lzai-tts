@@ -143,28 +143,31 @@ consolidated into corpus-libra-all and deleted; ruler grew 50→200 utts, noise 
 ## Log
 
 - 2026-12-15 (setup done, z270 still offline): **zh groundwork landed while waiting**
-  - `nano/text.py` is now *bilingual*: script-based espeak routing (`cmn` for Hanzi),
-    every phoneme string prefixed with a language token (`<` en / `>` zh). English
-    phonemization verified BYTE-IDENTICAL to HEAD (prefix only). Mandarin comes out
-    as pinyin-IPA with **tones as digits** inside the shared IPA space -> vocab grows
-    by ~a dozen rows, NOT 2,500 Hanzi: the "architecture diff" backlog item is DONE,
-    zero changes to `nano/data.py` / `nano/model.py` (prepare() smoke-tested on a
-    403-rec mini-corpus: `<`/`>` + zh phonemes auto-enter vocab, zh recs survive split).
-  - density finding: zh ~= 5-7 phonemes/Hanzi -> the 172-phoneme window caps zh at
-    ~25-30 chars; zh utts run ~5 s, so 300 h = ~220k utts (zh_texts.py default).
-  - caveat logged: the teacher G2Ps from Hanzi itself, nano sees espeak-cmn pinyin-IPA.
-    Same asymmetry as English (works), but espeak zh polyphone errors (~few %) are a
-    known floor for zh WER later.
+  - **Representation decision (user call, overrides my pinyin-IPA preference):
+    HANZI-AS-TOKEN.** `nano/text.py` routes by script: English -> espeak IPA
+    (byte-identical to before, plus the `<` lang prefix); Chinese -> the Hanzi
+    themselves with `>` prefix (NFKC, spaces/latin stripped, punctuation kept).
+    The teacher G2Ps Hanzi internally, so the LM is fed exactly what the teacher
+    reads and learns char->codes (tones included) on its own. Vocab: data-grown,
+    corpus-side coverage cap 3,000 Hanzi (~+1.2M embedding rows at 10M).
+    `nano/data.py` / `nano/model.py` still need ZERO changes (vocab.json drives
+    everything; prepare() smoke-tested: zh Hanzi + `<`/`>` auto-enter vocab).
+  - `scripts/zh_texts.py`: Chinese-Wikipedia harvest pipeline (markup strip,
+    Hanzi-ratio + pure-Hanzi filters — latin rejected so pass-through == refs,
+    coverage-ranked 3k-Hanzi budget cut, phoneme-window cap now = char cap,
+    dedupe vs corpus). Mini-XML tests pass. Source dump downloading (~1.8 GB,
+    slow link ~80 KB/s, ETA overnight).
+  - density: Hanzi tokens are 1 slot/char -> window allows ~40-char utts easily;
+    zh runs ~5 s/utt, 300 h = ~220k utts (script default).
   - `nano/eval_wer.py`: CJK refs -> character-level (CER), en path untouched;
     whisper device auto-picks cuda float16 (large-v3 on CPU is too slow).
-  - `scripts/zh_texts.py`: Chinese-Wikipedia harvest pipeline (markup strip,
-    Hanzi-ratio + register filters, **phoneme-window filter**, dedupe vs corpus;
-    mini-XML tests pass). Source dump downloading (~1.8 GB, slow link, ETA tonight).
-  - whisper large-v3: hf-mirror flaky (502s), retry loop armed (/tmp/opencode/whisper_large3.log).
-  - **TONE PROBE RUNNING** on the 970M: 24 hand-written zh probe texts
-    (`data/texts_zh_probe.txt`) -> `corpus-libra-zh-probe` (make_teacher_corpus, nina,
-    lang auto -> zh); then `scripts/probe_zh_oracle.py` (teacher-own codes, groups
-    4-15 mean-fill) -> judge CER with large-v3. Gate for the whole 300 h spend.
+  - whisper large-v3: hf-mirror flaky (502s), retry loops armed for large-v3 AND
+    multilingual small as interim judge (/tmp/opencode/whisper_large3|small.log).
+  - **TONE PROBE (independent of representation choice): synth DONE** (24 zh
+    utts, nina, mean 4.9 s -> reconfirms 300 h = ~220k utts); mean-fill decode
+    DONE (`corpus-libra-zh-probe/probe_meanfill`, 24 wavs, groups 4-15 = mean
+    codes); **judging waits on large-v3** (or small as interim). Gate for the
+    whole 300 h spend: does mean-filling residuals wreck Mandarin tones?
 - 2026-12-15 (queued, z270 offline): **bilingual campaign — nina × (en+zh), target ~300 h
   Chinese harvest** (user call). Ordered backlog, cheapest falsifier first:
   1. **Tone/oracle probe (~1 GPU-h, can run on x811 970M alone, anytime)** — teacher-synth
@@ -180,9 +183,8 @@ consolidated into corpus-libra-all and deleted; ruler grew 50→200 utts, noise 
      ~220k utts (~5 s each) at ~60/min full fleet ≈ 2.5–3 days — run it
      AFTER gut3 finishes (Thursday) to keep the single synth queue simple.
      Corpus stays single-source: new root corpus-libra-zh1, merged later with zh prefix.
-  4. **Architecture diff** — ~~Hanzi vocab~~ SUPERSEDED, done in phoneme space instead
-     (see entry above: espeak-cmn pinyin-IPA + lang tokens, ~a dozen new text tokens,
-     no model/data code changes).
+  4. **Architecture diff** — DONE 2026-12-15 (see entry above): Hanzi-as-tokens
+     w/ `<`/`>` lang prefixes, 3k-Hanzi coverage budget; no model/data code changes.
   5. **Prepare+train**: dataall4 = ~400 h en + 300 h zh, from-scratch 150k steps
      (~zh share ~40 % — expect some en regression, measure it on the frozen 200-ruler).
   6. **Eval**: keep the en 200-ruler untouched; add a 50-utt zh sub-ruler judged by

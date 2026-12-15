@@ -17,18 +17,26 @@ _ALLOWED = re.compile(
     r"ˈˌːθðʃʒŋæɐɑɒɔɕɛɜɣɪʎøɹɚɝʊʌʒχβçɡɫɯɥʁʰʷ̃]"
 )
 
-# --- bilingual routing (queued 2026-12-15, zh campaign) -----------------------
-# Any Hanzi in the text -> espeak 'cmn' voice: Mandarin comes out as pinyin-IPA
-# (tɕˈi5_n ... tones as digits) INSIDE the same IPA token space — the shared
-# phoneme vocabulary is the whole point: ~30 extra tokens, not ~2500 Hanzi.
-# Each phoneme string is prefixed with a language token: '<' = en, '>' = zh.
-# Both chars are outside _ALLOWED, so they are guaranteed dedicated vocab entries.
+# --- bilingual routing (2026-12-15, zh campaign; user call: HANZI-AS-TOKEN) ---
+# English -> espeak IPA (unchanged). Chinese -> the Hanzi themselves, one token
+# per character: the teacher's own front-end G2Ps Hanzi, so the LM is fed the
+# exact string the teacher reads and learns char->codes (tones included) itself.
+# Cost: +~3k embedding rows, capped corpus-side by zh_texts.py's coverage filter.
+# Each string is prefixed with a language token: '<' = en, '>' = zh. Both chars
+# are outside _ALLOWED, so they are guaranteed dedicated vocab entries.
 _CJK = re.compile(r"[㐀-鿿]")
 LANG_PREFIX = {"en": "<", "zh": ">"}
+_ZH_KEEP = set("，。！？、；：“”‘’（）0123456789%°×")
 
 
 def lang_of(text: str) -> str:
     return "zh" if _CJK.search(text) else "en"
+
+
+def _norm_zh(s: str) -> str:
+    s = unicodedata.normalize("NFKC", s)
+    s = re.sub(r"\s+", "", s)
+    return "".join(c for c in s if "㐀" <= c <= "鿿" or c in _ZH_KEEP)
 
 
 def _norm(s: str) -> str:
@@ -128,9 +136,11 @@ def phonemes(text: str) -> str:
                 "no espeak-ng backend found. pip install espeakng-loader "
                 "(recommended) or piper-phonemize, or apt install espeak-ng"
             )
+    if lang == "zh":
+        return LANG_PREFIX["zh"] + _norm_zh(text)      # Hanzi pass-through, no espeak
     fn = dict(_BACKENDS)[_active[0]]
     voice = VOICE_ESPEAK[lang] if _active[0] == "espeakng-loader" else VOICE_LABEL[lang]
-    return LANG_PREFIX[lang] + _norm(fn(text, voice)) if text.strip() else ""
+    return LANG_PREFIX["en"] + _norm(fn(text, voice)) if text.strip() else ""
 
 
 def backend() -> str:

@@ -5,11 +5,10 @@
       --out data/texts_zh_1.txt [--target 220000] [--seed N]
 
 Pipeline: bz2-stream the XML; strip wiki markup; split on CJK sentence marks;
-keep plain-Hanzi sentences; phonemize with nano.text (espeak cmn -> pinyin-IPA)
-and enforce the SAME text-window cap prepare() uses (LTEXT-4 phonemes), so every
-line that survives here survives prepare() later. Dedup against the en corpus and
-each other. Register: encyclopedic modern prose -- deliberately close to the
-teacher's read-aloud style.
+keep plain-Hanzi sentences; REPRESENTATION = Hanzi-as-tokens (nano.text passes
+them through; the teacher G2Ps Hanzi itself, the LM learns char->codes), so the
+filters below guarantee the passed-through string equals what prepare() sees.
+Dedup against the en corpus and each other. Register: encyclopedic modern prose.
 """
 from __future__ import annotations
 
@@ -64,12 +63,10 @@ def keep_sentence(s: str) -> str | None:
         return None
     if any(c in BAD for c in s):
         return None
-    if re.search(r"[A-Za-z]{5,}", s):                     # long latin runs = table cruft
-        return None
-    ph = nano_text.phonemes(s)
+    if re.search(r"[A-Za-z]", s):                         # Hanzi pass-through drops
+        return None                                       # latin -> refs would drift
+    ph = nano_text.phonemes(s)                            # ">"+Hanzi, 1 slot per char
     if not ph.startswith(">") or not (PH_MIN <= len(ph) <= PH_MAX):
-        return None
-    if not any(c.isdigit() for c in ph[1:]):              # espeak must carry tones
         return None
     return s
 
@@ -115,7 +112,9 @@ def main() -> None:
     ap.add_argument("--dump", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--target", type=int, default=220_000,
-                    help="sentences to collect (300 h at ~4.9 s/utt)")
+                    help="sentences to collect (300 h at ~5.2 s/utt)")
+    ap.add_argument("--max-chars", type=int, default=3000,
+                    help="Hanzi vocab budget (coverage-ranked); +1 token per char")
     ap.add_argument("--seed", type=int, default=20261215)
     ap.add_argument("--skip-pages", type=int, default=0,
                     help="deterministic prefix skip for parallel workers")
@@ -163,8 +162,19 @@ def main() -> None:
                 continue
             seen.add(k)
             out.append(k)
-        if len(out) >= args.target:
+        if len(out) >= int(args.target * 1.25):           # slack for the coverage cut
             break
+
+    # Hanzi coverage cap: rank chars by corpus frequency, drop sentences using
+    # out-of-budget Hanzi -- the embedding table stays ~max_chars rows (+~1.2M params).
+    freq = Counter(c for s in out for c in s if CJK.match(c))
+    ranked = {c for c, _ in freq.most_common(args.max_chars)}
+    before = len(out)
+    out = [s for s in out if all(not CJK.match(c) or c in ranked for c in s)]
+    tail = freq.most_common(args.max_chars)[-1]
+    print(f"coverage cap {args.max_chars} Hanzi: kept {len(out):,}/{before:,} "
+          f"({len(ranked):,} distinct used, rarest kept freq={tail[1]})")
+
     rng.shuffle(out)
     out = out[: args.target]
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
@@ -172,11 +182,10 @@ def main() -> None:
         f.write("\n".join(out) + "\n")
 
     lens = [len(CJK.findall(s)) for s in out]
-    phl = [len(nano_text.phonemes(s)) for s in out[:2000]]
     print(f"pages={n_pages:,} candidates={n_sent:,} kept={len(out):,}")
     print(f"hanzi mean={sum(lens)/max(len(lens),1):.1f} "
-          f"phoneme mean={sum(phl)/max(len(phl),1):.1f} (cap {PH_MAX})")
-    print(f"est hours @4.9 s = {len(out)*4.9/3600:.1f}  -> {args.out}")
+          f"distinct-in-budget={len(ranked):,} (window cap {PH_MAX} chars/utt)")
+    print(f"est hours @5.2 s = {len(out)*5.2/3600:.1f}  -> {args.out}")
     h = Counter(l // 5 * 5 for l in lens)
     for b in sorted(h):
         print(f"  hanzi {b:>3}-{b+4:<3}: {'#'*min(h[b]//1000,70)} {h[b]:,}")
