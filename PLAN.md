@@ -142,6 +142,34 @@ consolidated into corpus-libra-all and deleted; ruler grew 50→200 utts, noise 
 
 ## Log
 
+- 2026-12-15 (queued, z270 offline): **bilingual campaign — nina × (en+zh), target ~300 h
+  Chinese harvest** (user call). Ordered backlog, cheapest falsifier first:
+  1. **Tone/oracle probe (~1 GPU-h, can run on x811 970M alone, anytime)** — teacher-synth
+     ~20 nina zh utterances, decode teacher-own-codes with groups 4–15 mean-filled
+     (oracle_meanfill pattern), judge with a *Chinese* ASR. GO if zh oracle WER stays low;
+     if tones collapse in the mean-filled groups, zh needs modeled residuals (small
+     predictor / more groups) BEFORE spending 300 h of synthesis.
+  2. **zh text supply** (~1 day script work): new `scripts/zh_texts.py` — Hanzi-range filter,
+     sentence split, 10..172-char window, dedupe; target ~170k sentences (300 h at zh's
+     ~6.4 s/utt; zh is ~3× denser than en per char). Register: plain modern prose/news.
+  3. **Harvest 300 h** (fleet): same synth_shard workers, voice=nina lang-token=zh in
+     make_teacher_corpus prompt. ~170k utts at ~45/min full fleet ≈ 2.5–3 days — run it
+     AFTER gut3 finishes (Thursday) to keep the single synth queue simple.
+     Corpus stays single-source: new root corpus-libra-zh1, merged later with zh prefix.
+  4. **Architecture diff** (~1 day): vocab = ASCII + ~2,500 coverage-ranked Hanzi
+     (+1–1.5M embedding params); <en>/<zh> language tokens in text prefix (teacher ships
+     cps priors 13.8 vs 4.3 — model learns pacing from the token); NO change to codec/
+     decoder/delay pattern/window/EOS rules.
+  5. **Prepare+train**: dataall4 = ~400 h en + 300 h zh, from-scratch 150k steps
+     (~zh share ~40 % — expect some en regression, measure it on the frozen 200-ruler).
+  6. **Eval**: keep the en 200-ruler untouched; add a 50-utt zh sub-ruler judged by
+     faster-whisper large-v3 (needs download; CPU too slow — run zh judging on 2080 Ti
+     when z270 is back). Report en-WER and zh-WER side by side, never merged.
+  Also still in flight/queued around this: all300 resume finished? -> P9 chain collects +
+  evals when z270 returns (log /tmp/train_10mall300.log; chain armed x811-side, its ssh
+  waits will ride through the outage); gut3 synth paused at 50,885/150,000 utts — resume
+  on z270 return with the trio (WEIGHTS=23,14,9).
+
 - 2026-12-14: **P8 — one corpus + 200-utt ruler + 130 h from-scratch 10M: 12.30 % full / 13.64 %
   old-50 subset ⇒ ties the 74 h plateau, does not yet beat it.** Chain (p8_chain.sh) ran
   unattended: prepare `dataall` kept 70,092 utts / 124.7 h, ruler evicted from train
