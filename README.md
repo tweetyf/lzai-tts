@@ -57,7 +57,7 @@ dataall/    current-era training artifacts (all data, ~130 h; frames gitignored)
                                     (old roots corpus-libra-{ljs,gut,gut2,4x,8x,tts} were
                                      consolidated into it and deleted 2026-12-14)
 models/     tokenizer download + training runs — one dir per run (gitignored)
-samples/    one dir per EVAL run (name = era_tag + variant, e.g. big88_nano3M): sampled wavs +
+samples/    one dir per EVAL run (name = era_tag + variant, e.g. all_nano10M): sampled wavs +
             wer.json — evidence lives here on disk; NOT committed since 2026-12-08
 pools/      GRPO rollout pools (pool.json evidence tracked)
 ```

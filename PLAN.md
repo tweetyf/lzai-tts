@@ -135,8 +135,9 @@ pools/                      # GRPO rollout pools (evidence tracked)
                                     # (x811 drive; z270 mounts via sshfs) — 78,011 deduped utts
 ```
 
-Era tags: `big` = 22 h (ljs), `big88` = 74 h (4x), `big88w` = warm-start on ~130 h (8x),
-`all` = consolidated 130 h. (2026-12-14: corpus roots corpus-libra-{ljs,gut,gut2,4x,8x,tts}
+Era tags: live = `all` (consolidated 130 h), `all300` (same corpus, 300k-step run).
+Historic (artifacts deleted 2026-12-14, numbers live in the dated log below): `big` = 22 h,
+`big88` = 74 h, `big88w` = warm-start on 8x. (2026-12-14: corpus roots corpus-libra-{ljs,gut,gut2,4x,8x,tts}
 consolidated into corpus-libra-all and deleted; ruler grew 50→200 utts, noise ±2.5→~±1 pp.)
 
 ## Log
@@ -165,6 +166,18 @@ consolidated into corpus-libra-all and deleted; ruler grew 50→200 utts, noise 
     dataall/{vocab,split,refs.tsv} committed; full-200 and subset must be quoted together.
   - Open axes after P8: (a) 130 h × 300k steps; (b) groups-8 fuzziness axis (~7 h, idle GPUs);
     (c) 30M capacity probe (α_params≈0.16 predicts ~2 pp at best).
+- 2026-12-14 (evening, P9 aborted + cleanup): **300k run stopped at ~218k steps by user call** —
+  synthesis speedup of the Gutenberg-3 harvest (150k new sentences, corpus+dedup-guarded, into
+  corpus-libra-gut3 with 3-GPU weighted fleet at 43/min) outweighed finishing the steps axis.
+  Evidence it was the right trade: 300k's val CE **4.0586@116k already beat the full 150k run's
+  4.0865@152k** — exposure works on CE, but WER of the partial ckpt was never measured (chain
+  disarmed before eval; ckpt+logs archived models/runs/nano10M_g4_all300/, valid --init-from base).
+  Temp 0.3 bridge eval of all_nano10M: **11.80 %** (vs 12.30 % at 0.2) — temp raise is free.
+  **Era retirement**: run dirs + sample dirs of nano3M_g4_big, nano3M_g4_big88, nano10M_g4_big88,
+  nano10M_g4_big88w deleted on both hosts (~1.6 GB); era-only scripts deleted (big_nano3m.sh,
+  p6_fleet.sh, p6_tail.sh, p7_chain.sh, p7_warm.sh, merge_corpus_4x.py); live-code usage examples
+  repointed at the all-era. Their numbers survive only in this log + the README table — precedent
+  from the Dec-13 ladder-rung retirement: history in docs, not in live code.
 
 - 2026-12-11: **corpus-4x + 10M campaign launched** (goal: 22.31% → single digits; 22 h/3M is
   now the proven ceiling of that corpus, GRPO round-1 was null, so the two remaining axes are

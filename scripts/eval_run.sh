@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # P4: evaluate a trained variant on the held-out split (sample -> ASR -> WER).
-#   scripts/eval_run.sh models/runs/nano3M_g4_big88/best.pt big88_nano3M
+#   scripts/eval_run.sh models/runs/nano10M_g4_all/best.pt all_nano10M
 #   REFS=dataall/refs.tsv scripts/eval_run.sh <ckpt> <name>   # new-corpus era
 # temperature: was 0.2 (small AR models ramble at the 0.7 default — measured on overfit16);
 # raised to 0.3 on 2026-12-14 per user call (Libra ships 0.5+top-k50). Override with TEMP=...

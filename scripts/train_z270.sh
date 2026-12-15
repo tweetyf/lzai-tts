@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # One nano training run on z270 (venv_m6000 = torch 2.6+cu124, runs on BOTH its GPUs).
-#   GPU=1 VARIANT=nano3M NAME=big88 EPOCHS=139 setsid nohup scripts/train_z270.sh >/tmp/train_3m88.log 2>&1 &
+#   GPU=1 VARIANT=nano3M NAME=all EPOCHS=109 CORPUS=dataall setsid nohup scripts/train_z270.sh >/tmp/train_3mall.log 2>&1 &
 # Completion marker in the log: "^done. best val" (nano/train.py's final line).
 set -uo pipefail
 : "${GPU:?}"; : "${VARIANT:?}"; : "${NAME:?}"; : "${EPOCHS:?}"

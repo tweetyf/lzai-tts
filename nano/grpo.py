@@ -2,8 +2,8 @@
 
 One round = two commands (each resumable; a round refreshes the sampling policy):
 
-  python -m nano.grpo pool  --ckpt models/runs/nano3M_g4_big/best.pt   # sample+ASR
-  python -m nano.grpo train --pool-dir pools/nano3M_g4_big             # policy update
+  python -m nano.grpo pool  --ckpt models/runs/nano10M_g4_all/best.pt  # sample+ASR
+  python -m nano.grpo train --pool-dir pools/nano10M_g4_all            # policy update
 
 pool:  for each TRAIN-split text, sample G candidates at high temperature
        (0.7 — low temp collapses the group, std 0, no signal), un-delay + mean-fill
