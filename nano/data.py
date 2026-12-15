@@ -83,6 +83,7 @@ def prepare(corpus_dir: str | None = None, out_dir: str = "data", val_frac: floa
     counters: list[Counter] = [Counter() for _ in range(16)]
     total_frames = 0
     n_ph_chars = 0
+    lang_ph: dict[str, list[int]] = {}   # lang -> [ph chars, frames]; per-lang cps (zh/en pace differ ~3x)
     dropped = 0
 
     for r in recs:
@@ -110,11 +111,15 @@ def prepare(corpus_dir: str | None = None, out_dir: str = "data", val_frac: floa
             counters[g].update(codes[:, g].tolist())
         total_frames += T
         n_ph_chars += len(ph) + 1
+        st = lang_ph.setdefault(nano_text.lang_of(r["text"]), [0, 0])
+        st[0] += len(ph) + 1
+        st[1] += T
 
     if not codes_cache:
         raise SystemExit("no usable records — check corpus.jsonl / npz files")
 
     cps = n_ph_chars / (total_frames / FRAME_RATE)
+    cps_by_lang = {lg: pc / (fr / FRAME_RATE) for lg, (pc, fr) in lang_ph.items()}
     mean_codes = np.array([c.most_common(1)[0][0] for c in counters], np.uint16)
     n_codes = [int(m) + 3 for m in codes_max]  # +2 shift, + EOS(0) & DPAD(1) slots
     chars_sorted = sorted(chars)
@@ -137,6 +142,7 @@ def prepare(corpus_dir: str | None = None, out_dir: str = "data", val_frac: floa
         "n_text": 3 + len(chars_sorted),
         "n_codes": n_codes,
         "cps_phonemes": round(cps, 2),
+        "cps_by_lang": {k: round(v, 2) for k, v in cps_by_lang.items()},
         "mean_codes": mean_codes.tolist(),
         "kept": len(store),
         "dropped": dropped,
@@ -152,7 +158,7 @@ def prepare(corpus_dir: str | None = None, out_dir: str = "data", val_frac: floa
             f.write(f"{cid}\t{texts[cid]}\n")
 
     print(f"kept {vocab['kept']} ({vocab['total_hours']} h) dropped {vocab['dropped']}")
-    print(f"n_text={vocab['n_text']}  n_codes[:4]={n_codes[:4]}  cps(phones/s)={vocab['cps_phonemes']}")
+    print(f"n_text={vocab['n_text']}  n_codes[:4]={n_codes[:4]}  cps(phones/s)={vocab['cps_phonemes']}  cps_by_lang={vocab['cps_by_lang']}")
     print("wrote vocab.json mean_codes.npy frames.pt split.json refs.tsv")
 
 

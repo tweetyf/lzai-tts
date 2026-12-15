@@ -68,6 +68,7 @@ def main() -> None:
     char2id = {c: i + 3 for i, c in enumerate(vocab["chars"])}
     mean_codes = np.load(args.mean_codes or "data/mean_codes.npy")
     cps = vocab.get("cps_phonemes", 5.0)  # phonemes/sec — data-derived, not Libra's 13.8 chars/s
+    cps_by_lang = vocab.get("cps_by_lang") or {}  # mixed-corpus pacing: zh runs ~3x slower
 
     tok = None
     if not args.no_decode:
@@ -89,7 +90,8 @@ def main() -> None:
             continue
         # left-pad exactly like training collate: SEP must land at position LTEXT-1
         ids = torch.cat([torch.zeros(LTEXT - ids.numel(), dtype=torch.long), ids])
-        max_frames = int(args.cap_factor * (len(ph) / max(cps, 0.5)) * 12.5) + 12
+        cps_u = cps_by_lang.get(nano_text.lang_of(text), cps)
+        max_frames = int(args.cap_factor * (len(ph) / max(cps_u, 0.5)) * 12.5) + 12
         with torch.no_grad():
             grid_D = model.sample(ids.to(DEVICE).unsqueeze(0), min(max_frames, 150),
                                   args.temperature, args.top_k,
