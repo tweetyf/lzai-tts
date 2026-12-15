@@ -53,9 +53,22 @@ def strip_markup(t: str) -> str:
 
 _EDGE = "：: ,，、.。！？；\"'“”‘’"
 
+_T2S = None
+_T2S_ON = False
+
+
+def to_simplified(s: str) -> str:
+    global _T2S
+    if _T2S is None:
+        from opencc import OpenCC
+        _T2S = OpenCC("t2s")
+    return _T2S.convert(s)
+
 
 def keep_sentence(s: str) -> str | None:
     s = s.strip().strip(_EDGE)
+    if _T2S_ON:
+        s = to_simplified(s)
     s = re.sub(r"\s+", "", s)            # zh prose carries no spaces; stray blanks = markup holes
     if not s:
         return None
@@ -126,7 +139,12 @@ def main() -> None:
     ap.add_argument("--no-corpus", action="store_true")
     ap.add_argument("--dedup-file", action="append", default=[],
                     help="extra text files to dedupe against (eval rulers!)")
+    ap.add_argument("--t2s", action="store_true",
+                    help="OpenCC traditional->simplified: one script for train AND ruler")
     args = ap.parse_args()
+
+    global _T2S_ON
+    _T2S_ON = args.t2s
 
     seen: set[str] = set()
     for fp in args.dedup_file:
