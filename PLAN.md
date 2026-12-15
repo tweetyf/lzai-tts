@@ -169,9 +169,11 @@ consolidated into corpus-libra-all and deleted; ruler grew 50→200 utts, noise 
 - 2026-12-14 (evening, P9 aborted + cleanup): **300k run stopped at ~218k steps by user call** —
   synthesis speedup of the Gutenberg-3 harvest (150k new sentences, corpus+dedup-guarded, into
   corpus-libra-gut3 with 3-GPU weighted fleet at 43/min) outweighed finishing the steps axis.
-  Evidence it was the right trade: 300k's val CE **4.0586@116k already beat the full 150k run's
-  4.0865@152k** — exposure works on CE, but WER of the partial ckpt was never measured (chain
-  disarmed before eval; ckpt+logs archived models/runs/nano10M_g4_all300/, valid --init-from base).
+  Evidence it was the right trade: by 216k the 300k run's val CE best was **4.0917@188k — slightly
+  WORSE than the 150k run's 4.0865@152k** — and val was climbing (4.0984@216k) while train_ema kept
+  falling (3.88 vs 3.90): mild overfit had begun on 130 h too, so more steps on a fixed corpus was
+  already past its payoff point. (Initial same-evening note claimed "4.0586@116k, CE improving" —
+  misread from memory; corrected against eval_log.tsv: exposure helps CE only up to ~188k.)
   Temp 0.3 bridge eval of all_nano10M: **11.80 %** (vs 12.30 % at 0.2) — temp raise is free.
   **Era retirement**: run dirs + sample dirs of nano3M_g4_big, nano3M_g4_big88, nano10M_g4_big88,
   nano10M_g4_big88w deleted on both hosts (~1.6 GB); era-only scripts deleted (big_nano3m.sh,
