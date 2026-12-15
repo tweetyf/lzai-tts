@@ -1,6 +1,8 @@
 """WER evaluation: ASR (faster-whisper) the generated wavs vs reference text.
 
   python -m nano.eval_wer --gen-dir samples/all_nano10M --refs dataall/refs.tsv
+  python -m nano.eval_wer --gen-dir samples/zh1 --refs data/refs_zh.tsv \
+      --whisper-model large-v3 --language chinese     # zh rows -> character-level WER (CER)
 """
 
 from __future__ import annotations
@@ -13,9 +15,13 @@ from pathlib import Path
 import soundfile as sf
 
 _PUNCT = re.compile(r"[^a-z0-9' ]+")
+_CJK_CH = re.compile(r"[\u4e00-\u9fff]")
 
 
 def normalize(s: str) -> list[str]:
+    """Chinese-dominant refs compare per HANZI (CER); English word-level as ever."""
+    if len(_CJK_CH.findall(s)) * 2 > len(s.replace(" ", "")):
+        return list("".join(_CJK_CH.findall(s)))
     s = s.lower().replace("’", "'")
     return _PUNCT.sub(" ", s).split()
 
@@ -35,6 +41,8 @@ def main() -> None:
     ap.add_argument("--gen-dir", required=True)
     ap.add_argument("--refs", default="data/refs.tsv")
     ap.add_argument("--whisper-model", default="base.en")
+    ap.add_argument("--language", default="english")
+    ap.add_argument("--device", default="auto", choices=["auto", "cpu", "cuda"])
     ap.add_argument("--out", default="")
     args = ap.parse_args()
 
@@ -49,7 +57,15 @@ def main() -> None:
 
     from faster_whisper import WhisperModel
 
-    asr = WhisperModel(args.whisper_model, device="cpu", compute_type="int8")
+    if args.device == "auto":
+        try:  # large-v3 on CPU int8 is painful; use the GPU when ct2 supports it
+            asr = WhisperModel(args.whisper_model, device="cuda", compute_type="float16")
+        except Exception:
+            asr = WhisperModel(args.whisper_model, device="cpu", compute_type="int8")
+    elif args.device == "cuda":
+        asr = WhisperModel(args.whisper_model, device="cuda", compute_type="float16")
+    else:
+        asr = WhisperModel(args.whisper_model, device="cpu", compute_type="int8")
 
     rows, tot_w, tot_n = [], 0, 0
     for w in wavs:
@@ -57,7 +73,7 @@ def main() -> None:
         if cid not in refs:
             continue
         audio = sf.read(w)[0]
-        segs, _ = asr.transcribe(audio, language="english", beam_size=1)
+        segs, _ = asr.transcribe(audio, language=args.language, beam_size=1)
         hyp = normalize(" ".join(s.text for s in segs))
         ref = normalize(refs[cid])
         if not ref:

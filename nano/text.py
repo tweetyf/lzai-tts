@@ -17,6 +17,19 @@ _ALLOWED = re.compile(
     r"ˈˌːθðʃʒŋæɐɑɒɔɕɛɜɣɪʎøɹɚɝʊʌʒχβçɡɫɯɥʁʰʷ̃]"
 )
 
+# --- bilingual routing (queued 2026-12-15, zh campaign) -----------------------
+# Any Hanzi in the text -> espeak 'cmn' voice: Mandarin comes out as pinyin-IPA
+# (tɕˈi5_n ... tones as digits) INSIDE the same IPA token space — the shared
+# phoneme vocabulary is the whole point: ~30 extra tokens, not ~2500 Hanzi.
+# Each phoneme string is prefixed with a language token: '<' = en, '>' = zh.
+# Both chars are outside _ALLOWED, so they are guaranteed dedicated vocab entries.
+_CJK = re.compile(r"[㐀-鿿]")
+LANG_PREFIX = {"en": "<", "zh": ">"}
+
+
+def lang_of(text: str) -> str:
+    return "zh" if _CJK.search(text) else "en"
+
 
 def _norm(s: str) -> str:
     # espeak IPA mode joins phonemes within a word with '_' (e.g. m_ˈɔːɹ_n_ɪ_ŋ);
@@ -44,9 +57,13 @@ class _Espeak:
         if self.lib.espeak_SetVoiceByName(b"en-us") != 0:
             raise RuntimeError("espeak voice en-us unavailable")
 
-    def phones(self, text: str) -> str:
+    def phones(self, text: str, voice: bytes = b"en-us") -> str:
         if not text.strip():
             return ""
+        if voice != getattr(self, "_voice", b"en-us"):
+            if self.lib.espeak_SetVoiceByName(voice) != 0:
+                raise RuntimeError(f"espeak voice {voice!r} unavailable")
+            self._voice = voice
         t = ctypes.c_char_p(text.encode("utf-8"))
         ptr = ctypes.cast(ctypes.pointer(t), ctypes.POINTER(ctypes.c_char_p))
         # mode 0x02 = IPA phonemes; high byte = separator inside words ('_'),
@@ -63,26 +80,30 @@ class _Espeak:
 _espeak: _Espeak | None = None
 
 
-def _backend_espeak_loader(text: str) -> str:
+def _backend_espeak_loader(text: str, voice: str) -> str:
     global _espeak
     if _espeak is None:
         _espeak = _Espeak()
-    return _espeak.phones(text)
+    return _espeak.phones(text, voice.encode())
 
 
-def _backend_piper(text: str) -> str:
+def _backend_piper(text: str, voice: str) -> str:
     from piper_phonemize import phonemize_espeak
 
-    return " ".join(w for w in phonemize_espeak(text, "en-us")[0] if w)
+    return " ".join(w for w in phonemize_espeak(text, voice)[0] if w)
 
 
-def _backend_phonemizer(text: str) -> str:
+def _backend_phonemizer(text: str, voice: str) -> str:
     from phonemizer import phonemize
 
-    out = phonemize(text, language="en-us", backend="espeak-ng", strip=True,
+    out = phonemize(text, language=voice, backend="espeak-ng", strip=True,
                     preserve_punctuation=False, njobs=1)
     return out[0] if isinstance(out, list) else out
 
+
+# espeak voice names differ from the language labels piper/phonemizer expect:
+VOICE_ESPEAK = {"en": "en-us", "zh": "cmn"}
+VOICE_LABEL = {"en": "en-us", "zh": "zh"}
 
 _BACKENDS = (("espeakng-loader", _backend_espeak_loader),
              ("piper", _backend_piper),
@@ -91,11 +112,13 @@ _active: list[str | None] = [None]
 
 
 def phonemes(text: str) -> str:
-    """IPA phoneme string for English text. Probes backends once; raises if none work."""
+    """Lang-prefixed IPA phoneme string; script decides the voice (Hanzi -> cmn).
+    Probes backends once; raises if none work."""
+    lang = lang_of(text)
     if _active[0] is None:
         for name, fn in _BACKENDS:
             try:
-                _norm(fn("hello world"))
+                _norm(fn("hello world", VOICE_LABEL["en"]))
                 _active[0] = name
                 break
             except Exception:
@@ -105,7 +128,9 @@ def phonemes(text: str) -> str:
                 "no espeak-ng backend found. pip install espeakng-loader "
                 "(recommended) or piper-phonemize, or apt install espeak-ng"
             )
-    return _norm(dict(_BACKENDS)[_active[0]](text))
+    fn = dict(_BACKENDS)[_active[0]]
+    voice = VOICE_ESPEAK[lang] if _active[0] == "espeakng-loader" else VOICE_LABEL[lang]
+    return LANG_PREFIX[lang] + _norm(fn(text, voice)) if text.strip() else ""
 
 
 def backend() -> str:
