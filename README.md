@@ -67,11 +67,11 @@ pools/      GRPO rollout pools (pool.json evidence tracked)
 ```bash
 cd ~/Projects/lzai-tts
 ~/torch_env/bin/python scripts/test_tokenizer_roundtrip.py             # P0 gate
-~/torch_env/bin/python -m nano.data prepare                            # vocab, splits
+~/torch_env/bin/python -m nano.data prepare --corpus-dir /run/media/pi/Data2/datasets-tts/corpus-libra-all --out-dir dataall
 ~/torch_env/bin/python -m nano.train --variant nano3M --overfit 16      # sanity gate
-RESUME=1 bash scripts/big_nano3m.sh                                    # P4 training run (detached)
-~/torch_env/bin/python -m nano.sample --ckpt models/runs/nano3M_g4_big/best.pt \
-    --text "Hello there." --temperature 0.2                            # listen
-bash scripts/eval_run.sh models/runs/nano3M_g4_big/best.pt big_nano3M  # held-out WER
-bash scripts/grpo_round.sh models/runs/nano3M_g4_big/best.pt nano3M 200 4   # P5 GRPO round
+GPU=0 VARIANT=nano10M NAME=all EPOCHS=55 CORPUS=dataall setsid nohup bash scripts/train_z270.sh >/tmp/train.log 2>&1 &  # on z270
+~/torch_env/bin/python -m nano.sample --ckpt models/runs/nano10M_g4_all/best.pt \
+    --text "Hello there." --mean-codes dataall/mean_codes.npy          # listen
+REFS=dataall/refs.tsv bash scripts/eval_run.sh models/runs/nano10M_g4_all/best.pt all_nano10M  # held-out WER
+bash scripts/wer_subset.py samples/all_nano10M/wer.json                # + legacy-50 subset
 ```
