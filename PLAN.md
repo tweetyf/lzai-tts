@@ -142,6 +142,23 @@ consolidated into corpus-libra-all and deleted; ruler grew 50→200 utts, noise 
 
 ## Log
 
+- 2026-12-15 (evening): **zh tone probe VERDICT = GO (with eyes open)** on x811.
+  - judges: openai/whisper-large-v3-turbo -> ct2 int8, CPU (user call: large-v3 fp16
+    too big for our GPUs; turbo = same accuracy, 8x cheaper; hf-mirror manual pull +
+    ct2-transformers-converter; faster-whisper now gets friendly lang-code mapping).
+  - **teacher-own codes, groups 4-15 MEAN-FILLED -> 6.36 % CER** (24 utts, nina zh);
+    control same codes FULL (16 groups) -> **2.69 % CER = judge floor**. So mean-fill
+    costs ~3.7 pp in zh: tones DO live partly in the discarded groups (hyp shows
+    shihou->shehou, xinqin->xinjing tone swaps) but speech stays intelligible --
+    0-3 carry content. NOT the catastrophe case; harvest proceeds.
+  - consequences: (1) ~300 h zh harvest is SAFE to synthesize now (synthesis is
+    representation-independent). (2) honest zh budget: nano-zh WER floor ~= 6-9 %
+    vs en ~4 % at oracle; if the zh number later bugs us, the cheap fix is more
+    modeled groups (g8) or a tiny residual predictor -- logged as an option, not a task.
+  - harvest #1 committed: data/texts_zh_1.txt = 220,000 zh wiki sentences (t2s via
+    OpenCC -> one script, coverage-capped to 3,000 Hanzi (87 % survival after t2s),
+    deduped vs 78k en corpus + the 50-utt zh ruler data/eval_texts_zh.txt), est 318 h.
+
 - 2026-12-15 (setup done, z270 still offline): **zh groundwork landed while waiting**
   - **Representation decision (user call, overrides my pinyin-IPA preference):
     HANZI-AS-TOKEN.** `nano/text.py` routes by script: English -> espeak IPA
