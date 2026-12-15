@@ -51,6 +51,9 @@ def main() -> None:
         i, t = line.rstrip("\n").split("\t", 1)
         refs[i] = t
 
+    # faster-whisper takes ISO codes; accept the friendly names too
+    args.language = {"english": "en", "chinese": "zh"}.get(args.language, args.language)
+
     wavs = sorted(Path(args.gen_dir).glob("*.wav"))
     if not wavs:
         raise SystemExit(f"no wavs in {args.gen_dir}")

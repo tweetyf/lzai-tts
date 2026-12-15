@@ -13,9 +13,12 @@ NAME=${2:-$(basename "$(dirname "$CKPT")")}
 TEXTS=${TEXTS:-data/eval_texts.txt}
 REFS=${REFS:-data/refs.tsv}
 MEANCODES=${MEANCODES:-data/mean_codes.npy}
+WMODEL=${WMODEL:-base.en}      # zh runs: WMODEL=/run/media/pi/Data2/models/whisper-turbo-ct2
+LANG=${LANG:-english}         # zh runs: LANG=chinese (eval_wer maps to ISO zh, CER per char)
 PY=~/torch_env/bin/python
 cd "$(dirname "$0")/.."
 $PY -m nano.sample --ckpt "$CKPT" --texts-file "$TEXTS" --mean-codes "$MEANCODES" \
-    --out-dir "samples/$NAME" --temperature 0.2 2>&1 | grep -viE "sox|flash-attn|warning:|http|proceed|double-check|path var"
+    --out-dir "samples/$NAME" --temperature "$TEMP" 2>&1 | grep -viE "sox|flash-attn|warning:|http|proceed|double-check|path var"
 $PY -m nano.eval_wer --gen-dir "samples/$NAME" --refs "$REFS" \
+    --whisper-model "$WMODEL" --language "$LANG" \
     --out "samples/$NAME/wer.json" 2>&1 | grep -v "language parameter"
