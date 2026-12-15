@@ -51,8 +51,11 @@ def strip_markup(t: str) -> str:
     return t
 
 
+_EDGE = "：: ,，、.。！？；\"'“”‘’"
+
+
 def keep_sentence(s: str) -> str | None:
-    s = s.strip().strip("：: ,，、.。！？；\"'“”‘’")
+    s = s.strip().strip(_EDGE)
     s = re.sub(r"\s+", "", s)            # zh prose carries no spaces; stray blanks = markup holes
     if not s:
         return None
@@ -121,16 +124,23 @@ def main() -> None:
     ap.add_argument("--corpus-jsonl", default=str(Path(
         "/run/media/pi/Data2/datasets-tts/corpus-libra-all/corpus.jsonl")))
     ap.add_argument("--no-corpus", action="store_true")
+    ap.add_argument("--dedup-file", action="append", default=[],
+                    help="extra text files to dedupe against (eval rulers!)")
     args = ap.parse_args()
 
     seen: set[str] = set()
+    for fp in args.dedup_file:
+        for line in open(fp, encoding="utf-8"):
+            if s := line.strip().strip(_EDGE):
+                seen.add(s)
+        print(f"dedup-file {fp}: seen={len(seen):,}")
     if not args.no_corpus:
         import json
         cp = Path(args.corpus_jsonl)
         if cp.exists():
             for line in open(cp, encoding="utf-8"):
                 try:
-                    seen.add(json.loads(line)["text"].strip())
+                    seen.add(json.loads(line)["text"].strip().strip(_EDGE))
                 except Exception:
                     continue
             print(f"corpus text keys: {len(seen):,}")
