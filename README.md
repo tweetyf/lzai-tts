@@ -74,4 +74,17 @@ GPU=0 VARIANT=nano10M NAME=all EPOCHS=55 CORPUS=dataall setsid nohup bash script
     --text "Hello there." --mean-codes dataall/mean_codes.npy          # listen
 REFS=dataall/refs.tsv bash scripts/eval_run.sh models/runs/nano10M_g4_all/best.pt all_nano10M  # held-out WER
 bash scripts/wer_subset.py samples/all_nano10M/wer.json                # + legacy-50 subset
+
+# --- zh campaign (bilingual: Hanzi-as-token, `<`/`>` lang prefixes) ----------
+# judge: openai/whisper-large-v3-turbo -> ct2 int8 at
+#   /run/media/pi/Data2/models/whisper-turbo-ct2   (CPU int8; large-v3 fp16 too big for us)
+WMODEL=/run/media/pi/Data2/models/whisper-turbo-ct2 LANG=chinese REFS=data/eval_texts_zh.refs.tsv \
+    TEXTS=data/eval_texts_zh.txt bash scripts/eval_run.sh <ckpt> zh_run  # zh sub-ruler -> CER
+# harvest more zh text (wiki dump on Data2; t2s + 3k-Hanzi budget + ruler dedupe):
+~/torch_env/bin/python scripts/zh_texts.py --dump /run/media/pi/Data2/datasets-tts/zhwiki-latest-pages-articles.xml.bz2 \
+    --out data/texts_zh_2.txt --t2s --dedup-file data/eval_texts_zh.txt
+# synth fleet for zh: same synth_shard.sh workers with TEXTS=data/texts_zh_1.txt,
+#   OUT=.../corpus-libra-zh1 -- the teacher auto-detects Hanzi -> its zh track (no --lang flag).
+# tone-probe gate result (2026-12-15): teacher zh codes mean-filled groups 4-15 = 6.36 % CER
+#   vs 2.69 % full-code floor -> GO, but expect zh to sit ~4 pp above en; scripts/probe_zh_oracle.py.
 ```
