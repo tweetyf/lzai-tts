@@ -142,6 +142,23 @@ consolidated into corpus-libra-all and deleted; ruler grew 50→200 utts, noise 
 
 ## Log
 
+- 2026-12-15 20:0x: **z270 back (no reboot -- 18d uptime; all300 survived the outage**
+  and had run 216k->345.6k by itself; share still mounted, pull clean). User call: stop
+  the 109-epoch schedule, evaluate last result, resume synth.
+  - all300 stopped at ~345.6k (val 4.1022@344k vs best 4.0917@188k -- overfit thesis
+    holds); best.pt rsynced to x811; **eval running at t=0.3** (p9 chain had died in the
+    outage, replaced by direct eval; WER ETA ~22:30).
+  - synth resumed: worker0 2080Ti + worker1 M6000 live (corpus-libra-gut3 at 53.5k/150k
+    = 104 h); x811 worker2 auto-arms when the eval frees the 970M (~22:30, chain
+    /tmp/opencode/p10_chain.log). Full fleet 46/min -> gut3 done ~Dec 17 early hours;
+    zh1 (220k utts) queues behind it.
+  - launch gotchas nailed: (a) `setsid nohup bash -c ... &` WITHOUT & runs FOREGROUND:
+    an `A && B` ssh chain executes only A; the second worker silently never started.
+    (b) reliable remote detach = `ssh -n -f host 'cd repo && ENV=... setsid nohup cmd
+    </dev/null >log 2>&1'` (verified launching worker1). (c) old /tmp/synth_worker_N.log
+    tails survive reconnects -- don't mistake pre-pause lines for fresh progress
+    (check corpus.jsonl growth instead).
+
 - 2026-12-15 (evening): **zh tone probe VERDICT = GO (with eyes open)** on x811.
   - judges: openai/whisper-large-v3-turbo -> ct2 int8, CPU (user call: large-v3 fp16
     too big for our GPUs; turbo = same accuracy, 8x cheaper; hf-mirror manual pull +
