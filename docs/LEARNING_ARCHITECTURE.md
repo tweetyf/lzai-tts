@@ -329,3 +329,59 @@ sentences); the
 frozen decoder turns rows back into waveform — so the only thing that must *learn*
 anything is the tiny LLM-shaped part, which is exactly what makes the WER-vs-parameter
 ladder the scientific heart of this project.
+
+---
+
+## Q8. ASR/TTS "encoders" vs real-time speech-transmission encoders (Opus etc.) — what's the difference?
+
+Both compress audio and both throw information away — but they optimize for
+**opposite objectives**. Three axes separate them.
+
+**1. Who consumes the output.**
+- Transmission codecs (Opus, AAC, AMR/EVRC) serve a *human ear*: perceptual coding,
+  psychoacoustic masking, keep everything audible, delete what the ear can't punish.
+  A sneeze and a syllable are equal-rights signals. Goal: reconstruct waveform ≈
+  original at lowest audible bitrate.
+- Neural speech codecs (our Qwen3-TTS-12Hz, EnCodec/SoundStream under VALL-E-style
+  models) serve a *language model*: they deliberately preserve phonetic content,
+  prosody, speaker identity, and discard whatever doesn't help next-token prediction
+  — which turns out to be most acoustic fine detail. That is *why* §Q1's group
+  hierarchy exists and why groups 0–3 + mean-fill still decoded to 0 % oracle WER:
+  the RVQ was trained (reconstruction + GAN, semantic variants add a distillation
+  loss) so that later codebooks are nearly-optional detail layers.
+
+Analogy: transmission codecs are JPEG for the ear; TTS codecs are "sketch the
+sentence so an artist (the decoder LM) can finish it."
+
+**2. Invertible vs generatable.** A transmission codec must be *invertible* —
+signal statistics, near-Shannon, every frame reconstructable including noise. A TTS
+codec must be *modelable* — the codes are categorical samples from a learned
+quantized latent an LM can autoregress over. LM-friendliness forces choices
+transmission coders never make: very low frame rate (12.5 Hz), small codebooks
+(2048 — our whole ladder lives in that space), and monotone group importance (our
+delay-pattern g0–3 trick only works because importance is ordered).
+
+**3. Operating regime.**
+
+| | transmission codec | TTS/ASR codec |
+|---|---|---|
+| latency | ~5–26 ms hard, per-frame streaming | offline/batch fine |
+| packet loss | central (FEC, PLC, DTX) | irrelevant |
+| rate | adaptive 6–510 kbps (Opus) | fixed by architecture |
+| channel | noise/echo/3G artifacts — must be robust | clean studio audio — trained to ignore |
+| loss | perceptual distortion, ETSI tests | reconstruction + GAN + distillation |
+
+One conflation to unwind: classic ASR (whisper) has *no learned PCM encoder at all* —
+its front end is log-mel spectrograms, fixed DSP; "encoder" there means the
+transformer's spectrogram→representation half. A learned PCM→codes quantizer is
+specifically a *generative* thing.
+
+Where the worlds touch: carriers are now shipping semantic/NeuralTTS-style codecs
+for transmission — send 1–3 kbps of linguistic skeleton, hallucinate the voice at
+the receiver — which is exactly our nano synthesizing a full voice from 4 groups +
+mean-filled residuals. Same failure mode too: it is precisely the discarded groups
+that cost us the zh tone tax measured 2026-12-15 (teacher zh codes mean-filled =
+6.36 % CER vs 2.69 % full-code floor — tones rode in the discarded residual
+groups). The tone-probe question "what is safe to throw away?" is literally the
+rate–distortion question transmission coders always asked, with an LM as the
+distortion metric instead of an ear.
