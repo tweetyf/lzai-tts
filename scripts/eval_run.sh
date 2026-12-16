@@ -13,7 +13,7 @@ NAME=${2:-$(basename "$(dirname "$CKPT")")}
 TEXTS=${TEXTS:-data/eval_texts.txt}
 REFS=${REFS:-data/refs.tsv}
 MEANCODES=${MEANCODES:-data/mean_codes.npy}
-WMODEL=${WMODEL:-base.en}      # zh runs: WMODEL=/run/media/pi/Data2/models/whisper-turbo-ct2
+WMODEL=${WMODEL:-base.en}      # zh runs: WMODEL=models/whisper-turbo-ct2 (repo-relative, both hosts)
 LANG=${LANG:-english}         # zh runs: LANG=chinese (eval_wer maps to ISO zh, CER per char)
 PY=~/torch_env/bin/python
 cd "$(dirname "$0")/.."

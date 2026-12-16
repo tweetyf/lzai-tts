@@ -82,8 +82,9 @@ bash scripts/wer_subset.py samples/all_nano10M/wer.json                # + legac
 
 # --- zh campaign (bilingual: Hanzi-as-token, `<`/`>` lang prefixes) ----------
 # judge: openai/whisper-large-v3-turbo -> ct2 int8 at
-#   /run/media/pi/Data2/models/whisper-turbo-ct2   (CPU int8; large-v3 fp16 too big for us)
-WMODEL=/run/media/pi/Data2/models/whisper-turbo-ct2 LANG=chinese REFS=data/eval_texts_zh.refs.tsv  # z270: WMODEL=/home/pi/models/whisper-turbo-ct2 \
+#   models/whisper-turbo-ct2 (in-repo, like the tokenizer: metadata tracked, model.bin local
+#   per host; CPU int8; large-v3 fp16 too big for us). Run evals from the repo root.
+WMODEL=models/whisper-turbo-ct2 LANG=chinese REFS=data/eval_texts_zh.refs.tsv \
     TEXTS=data/eval_texts_zh.txt bash scripts/eval_run.sh <ckpt> zh_run  # zh sub-ruler -> CER
 # harvest more zh text (wiki dump on Data2; t2s + 3k-Hanzi budget + ruler dedupe):
 ~/torch_env/bin/python scripts/zh_texts.py --dump /run/media/pi/Data2/datasets-tts/zhwiki-latest-pages-articles.xml.bz2 \
