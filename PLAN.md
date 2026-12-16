@@ -142,6 +142,17 @@ consolidated into corpus-libra-all and deleted; ruler grew 50→200 utts, noise 
 
 ## Log
 
+- 2026-12-15 21:0x: **P9 result: all300_nano10M WER 11.92 % full / 13.29 % old-50 (t 0.3,
+  200-ruler)** — vs 150k-run best@152k bridge 11.80 % at same temp. 2.3x steps on the same
+  130 h = statistical tie (slightly behind, directionally consistent with its slightly worse
+  CE 4.0917@188k vs 4.0865). Overfit onset ~188k steps on 130 h is now confirmed at WER
+  level, not just CE. Consequence: the 10M/130 h ceiling ~= 12 %; only the data axis (gut3
+  ~400 h, ~17-24 epochs regime) can move it. Eval temp finally actually 0.3 (bug fix
+  69695ef). Samples: samples/all300_nano10M (untracked as always).
+- Synth after eval: trio complete -- worker0 25/min, worker1 13/min, worker2 9/min
+  (auto-armed post-eval, p10_chain pattern works); fleet 47/min; gut3 done ~Dec 17 midday;
+  zh1 (220k utts -> corpus-libra-zh1) queues next with identical fleet, TEXTS/OUT swapped.
+
 - 2026-12-15 20:0x: **z270 back (no reboot -- 18d uptime; all300 survived the outage**
   and had run 216k->345.6k by itself; share still mounted, pull clean). User call: stop
   the 109-epoch schedule, evaluate last result, resume synth.

@@ -15,6 +15,8 @@ every step; the flagship so far is **nano3M (2.48M trainable params)**.
 | **nano3M** (74 h corpus, 251k steps) | 2.48M | **15.7 %** | pure data axis ×3.3 h: prediction ~14 %, landed 15.7 % (α_data≈0.30); median 11 %, 30/50 ≤ 15 %, 10/50 perfect |
 | **nano10M** (74 h corpus, 401k steps) | 10.93M | **12.5 %** | prediction ~8 % — **missed**: params ×4.4 → WER only ×0.795, α_params drops to **0.16**; val CE bottoms at step 84k (4.197, *better* than 3M's 4.230) then climbs — data-bound overfit, capacity outruns corpus. Final ckpt (401k) evals at 14.8 % — overfit costs exactly +2.3 pp |
 | **nano10M** (130 h corpus, warm-start, 150k steps) | 10.93M | **15.4 %** | prediction ~10.4 % — **falsified**: +56 h same-books Gutenberg adds ~zero information (warm training never beat the pre-training val CE 4.065); paired Δ vs 12.49 = +2.6 pp [−0.5, +5.0] ⇒ within noise. 10M plateau here is ~14–15 % (see noise note below) |
+| **nano10M** (130 h NOVEL corpus, from scratch, best@152k) | 10.93M | **12.30 %** full / 13.64 % old-50 (t 0.2); **11.80 %** full at t 0.3 | P8: 43 new Gutenberg books; paired vs 74 h plateau CI crosses 0 ⇒ tie — but under-trained (CE still falling at schedule end), so the novelty verdict deferred to P9 |
+| **nano10M** (same 130 h, resume to ~345k, best@188k) | 10.93M | **11.92 %** full / 13.29 % old-50 (t 0.3) | P9: 2.3× the steps bought nothing — WER tracks the CE floor (4.0917@188k vs 4.0865@152k, val climbing past it ⇒ overfit onset ~188k); **steps beyond the data ceiling ≈ free-to-slightly-negative: data-over-steps confirmed at WER level** |
 | nano3M + GRPO round 1 | 2.48M | 23.9 % | honest null (paired bootstrap CI crosses 0) — RL polish shelved at this scale |
 | oracle reference: teacher codes, groups 0–3 modeled + 4–15 mean-filled | — | **0 %** | proves our 4-group delay-pattern design can be sufficient — the gap is learning, not architecture |
 | teacher context: Libra-TTS (307M, 9,000 h, RL) | 307M | 1.64 % | different judge/test set — context only |
@@ -29,7 +31,10 @@ points use the fixed 50-utt ruler (whisper base.en, word-weighted); since 2026-1
 ruler is 200 utts (~±1 pp) with the old 50 kept as comparable subset. **P8** (130 h novel
 data, from scratch) landed 12.30 % full / 13.64 % subset — a statistical tie with the 74 h
 plateau, but under-trained at the step budget, so the novelty axis stays open pending a
-longer run.
+longer run. **P9 answered it the other way**: running that same 130 h corpus 2.3× longer
+(345.6k steps) still peaked at ~188k and landed 11.92 % — tied with (indeed a hair behind)
+the 150k run's t0.3 bridge of 11.80 %. The 130 h ceiling for 10M is real and sits ~12 %:
+more data (gut3 → ~400 h, low-repetition regime) is now the only lever that can move it.
 
 ## Docs
 
