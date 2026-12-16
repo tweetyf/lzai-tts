@@ -142,6 +142,16 @@ consolidated into corpus-libra-all and deleted; ruler grew 50→200 utts, noise 
 
 ## Log
 
+- 2026-12-16 (user probe: add CPU synth workers?): **NO-GO, benched honestly.** The torch
+  backend does run pure-CPU on the safetensors (device=cpu bf16 via CUDA_VISIBLE_DEVICES=""
+  -- format was never the question, the autoregressive per-frame path is). Marginal rates
+  over 6 real corpus utts: z270 i7-7700K 6-thread **0.41 utts/min** (RTF~27), x811
+  i7-4710MQ 5-thread **0.28 utts/min** (RTF~31) -- +0.9 % / +0.6 % of the 47/min GPU fleet.
+  7.5 s of audio: 3.5 s on the 2080 Ti vs 7.7 min on the desktop CPU. The ONNX CPU backend
+  (1.74 GB graphs, download cancelled per user) might give 3-8x, still ~2-6 % of fleet ->
+  skip. Lesson: an ~90-step/frame talker is launch-latency-bound on CPU; only batch-parallel
+  hardware earns this model. Fleet stays 23,14,9.
+
 - 2026-12-15 21:0x: **P9 result: all300_nano10M WER 11.92 % full / 13.29 % old-50 (t 0.3,
   200-ruler)** — vs 150k-run best@152k bridge 11.80 % at same temp. 2.3x steps on the same
   130 h = statistical tie (slightly behind, directionally consistent with its slightly worse
