@@ -142,6 +142,25 @@ consolidated into corpus-libra-all and deleted; ruler grew 50→200 utts, noise 
 
 ## Log
 
+- 2026-12-16 (z270 zh synth/eval environment set up, verified end to end):
+  * git synced (main@9547c9b), `venv_m6000` gained `faster-whisper==1.2.1` +
+    `ctranslate2==4.9.2` (exact x811 pins) via pip.
+  * zh judge staged at `~/models/whisper-turbo-ct2` (782 MB, LAN scp of the local ct2 int8
+    dir, all vocab/tokenizer metadata present) — loads CPU int8 and transcribes corpus audio
+    correctly (Z270-JUDGE-OK smoke test). On z270 pass `WMODEL=/home/pi/models/whisper-turbo-ct2`.
+  * zh teacher synthesis verified on z270 GPUs: Hanzi sentence through `LibraTTS()` (venv,
+    auto-detects CUDA) -> 3.8 s nina audio, rms 0.154. The zh relays' command shape is exactly
+    what was tested.
+  * GOTCHAS confirmed: ct2 4.9.2 wants ISO lang codes (`en`/`zh`, not `english`) — eval_wer's
+    friendly mapping already handles this, but raw faster-whisper calls on z270 must pass `en`;
+    old `corpus-libra-all/corpus.jsonl` stores wav paths RELATIVE to the jsonl dir (and newer
+    rows carry x811-absolute paths) — anything judging corpus audio directly must resolve
+    relative paths against the jsonl directory.
+  * zh1 auto-relay armed on all three workers: each polls its own gut3 log for a NEW
+    `worker N COMPLETE` (baseline-counted: stale COMPLETE lines from Dec 14 exist, plain grep
+    would fire immediately) then starts `synth_shard.sh` on `data/texts_zh_1.txt` ->
+    `corpus-libra-zh1` on the same GPU/weight. Zero idle GPU time between campaigns.
+
 - 2026-12-16 (user probe: add CPU synth workers?): **NO-GO, benched honestly.** The torch
   backend does run pure-CPU on the safetensors (device=cpu bf16 via CUDA_VISIBLE_DEVICES=""
   -- format was never the question, the autoregressive per-frame path is). Marginal rates
