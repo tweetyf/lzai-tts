@@ -142,6 +142,18 @@ consolidated into corpus-libra-all and deleted; ruler grew 50→200 utts, noise 
 
 ## Log
 
+- 2026-12-16 (judge model moved into repo, user request): `whisper-turbo-ct2` now lives at
+  **`models/whisper-turbo-ct2/` in the repo on both hosts** - same pattern as
+  `models/Qwen3-TTS-Tokenizer-12Hz`: metadata (config/tokenizer/vocab/merges/normalizer,
+  ~5 MB) is git-tracked, only `model.bin` (814 MB, ct2 int8) is local per host
+  (`.gitignore` entry, copied there manually once per box). Old homes deleted
+  (x811 Data2/models/, z270 ~/models/). Evals run from repo root (`eval_run.sh` cd's itself),
+  so zh runs are now just `WMODEL=models/whisper-turbo-ct2` on BOTH hosts - README updated.
+  Load+transcribe smoke tests pass x811 (X811-IN-REPO-JUDGE-OK) and z270
+  (Z270-IN-REPO-JUDGE-OK, venv_m6000 fw 1.2.1/ct2 4.9.2, CPU int8, language=zh).
+  Note: z270 `git pull` refuses over identical untracked files - `rm` the 7 metadata
+  files first, git restores them; model.bin (md5 1a68d225..) untouched.
+
 - 2026-12-16 (z270 zh synth/eval environment set up, verified end to end):
   * git synced (main@9547c9b), `venv_m6000` gained `faster-whisper==1.2.1` +
     `ctranslate2==4.9.2` (exact x811 pins) via pip.
