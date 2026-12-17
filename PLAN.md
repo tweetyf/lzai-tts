@@ -142,6 +142,15 @@ consolidated into corpus-libra-all and deleted; ruler grew 50→200 utts, noise 
 
 ## Log
 
+- 2026-12-17 (user decision: M6000 joins zh1 after gut3): all three GPUs go full-zh when
+  w1's English tail closes (~12:30; its relay is already armed). The `dataall2` low-rep
+  training run therefore WAITS for GPU availability - zh1 is the priority until it closes
+  (~Dec 20 evening). Consequence + option: merge + `nano.data prepare` + ruler-fix for
+  dataall2 run TODAY on x811 CPUs (no GPU needed), train scripts rsynced to z270, and the
+  training launch (2080 Ti, 56 ktok/s, ~150k steps ~2.5 d) starts when we choose to cut a
+  worker loose - natural point is when zh1 reaches ~150-180k utts (already a huge harvest)
+  or at zh1 completion. Decision on THAT timing stays open; nothing else changes.
+
 - 2026-12-17 02:40 (gut3 94 % + first zh1 hours + ghost-worker catch):
   * **zh1 is LIVE**: w0's gut3 bucket hit COMPLETE ~01:24, its relay fired within 5 min and the
     2080 Ti has been synthesizing Chinese since (25/min, `corpus-libra-zh1` already >1.7k utts).
