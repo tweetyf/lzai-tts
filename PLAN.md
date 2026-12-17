@@ -142,6 +142,21 @@ consolidated into corpus-libra-all and deleted; ruler grew 50→200 utts, noise 
 
 ## Log
 
+- 2026-12-17 02:40 (gut3 94 % + first zh1 hours + ghost-worker catch):
+  * **zh1 is LIVE**: w0's gut3 bucket hit COMPLETE ~01:24, its relay fired within 5 min and the
+    2080 Ti has been synthesizing Chinese since (25/min, `corpus-libra-zh1` already >1.7k utts).
+    Relay design (baseline-counted COMPLETE watch) works. w2's gut3 ETA ~04:30 -> zh next.
+  * **Ghost worker caught**: gut3 showed 449 duplicate ids. Cause: the Dec-15 z270 launcher
+    chained `setsid nohup bash -c "w0 synth" && setsid nohup bash -c "w1 synth"` WITHOUT
+    `</dev/null` on the first setsid -> it held the ssh alive (foreground), and when w0's
+    synth_shard finally exited at 01:24, the chain ADVANCED and re-launched w1's gut3 shard.
+    For ~70 min two `--worker 1` processes wrote the same shard (wav files overwritten in
+    place, jsonl got dup lines). Killed loop-then-python (2028989/2028992); original w1
+    (1800128) + zh w0 (2029151) untouched, GPUs healthy. Lesson repeated: one launch per
+    `ssh -n -f '... </dev/null >log 2>&1'`, NEVER chain two synth launches with &&.
+  * Dup lines are harmless: merge dedups by id; gut3 line count is briefly inflated by ~7/min
+    per ghost - trust unique-id counts when near completion.
+
 - 2026-12-16 (judge model moved into repo, user request): `whisper-turbo-ct2` now lives at
   **`models/whisper-turbo-ct2/` in the repo on both hosts** - same pattern as
   `models/Qwen3-TTS-Tokenizer-12Hz`: metadata (config/tokenizer/vocab/merges/normalizer,
