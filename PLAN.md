@@ -142,6 +142,21 @@ consolidated into corpus-libra-all and deleted; ruler grew 50→200 utts, noise 
 
 ## Log
 
+- 2026-12-17 evening (gut3 COMPLETE -> dataall2 armed; cleanup per user):
+  * **gut3 done** (150,478 lines; w1 closed ~13:00, M6000 relayed to zh1 same minute -
+    user decision logged above). zh1 full trio ~46/min, ~33k/220k at 16:35.
+  * **`dataall2` built** (CPU chain, 5 min): merge rerun folded gut3 tail -> corpus-libra-all
+    **225,568 rows**; `nano.data prepare` kept **192,231 utts** (225,568-192,231 dropped by
+    per-lang cps/duration filters - new bilingual pacing rules bite; train=182,432 val=9,799,
+    p6_ruler_fix moved 188 ruler utts out of train, ids already prefixed); rsynced to z270.
+    NOTE eval refs for the all2 era = `dataall2/refs.tsv`.
+  * **Deleted** (user OK): `corpus-libra-gut3/` root (285 MB dedup-drop leftovers) and
+    `dataall/` on both hosts (915 MB each; the 3 git-tracked metadata files `git rm`'d -
+    recoverable via `git show <old-sha>:dataall/refs.tsv` if an old-era split is ever needed).
+    Data2 now 572 GB free.
+  * Training launch (`nano10M_g4_all2`, ~150k steps) waits for the 2080 Ti to be freed from
+    zh1 - user's call, natural at zh1 ~150-180k (~Dec 19).
+
 - 2026-12-17 (user decision: M6000 joins zh1 after gut3): all three GPUs go full-zh when
   w1's English tail closes (~12:30; its relay is already armed). The `dataall2` low-rep
   training run therefore WAITS for GPU availability - zh1 is the priority until it closes
