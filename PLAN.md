@@ -142,6 +142,14 @@ consolidated into corpus-libra-all and deleted; ruler grew 50→200 utts, noise 
 
 ## Log
 
+- 2026-12-18 ~13:15 (user: free the 2080 Ti -> EN control run starts): killed w0's zh worker
+  at 53,870 utts (loop pid 2029148 before python 2029151 - retry-loop-first, no respawn),
+  GPU0 idle, M6000+970M keep synthesizing. Launched the from-scratch control on z270 GPU0:
+  `GPU=0 VARIANT=nano10M NAME=all2 EPOCHS=20 CORPUS=dataall2 scripts/train_z270.sh`
+  (20 epochs x 7,601 steps = 152,020 steps on train=182,432; log /tmp/train_10mall2.log,
+  marker `done. best val`). Healthy at 52.9 ktok/s ep00. zh1 w0 bucket left unfinished
+  (~56k of its 110k share) - catch-up run later on any freed GPU; merge is resumable.
+
 - 2026-12-17 evening (gut3 COMPLETE -> dataall2 armed; cleanup per user):
   * **gut3 done** (150,478 lines; w1 closed ~13:00, M6000 relayed to zh1 same minute -
     user decision logged above). zh1 full trio ~46/min, ~33k/220k at 16:35.
