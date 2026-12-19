@@ -142,6 +142,24 @@ consolidated into corpus-libra-all and deleted; ruler grew 50→200 utts, noise 
 
 ## Log
 
+- 2026-12-19 02:5x (**P11 res-predictor pilot verdict**): bolt-on stage predicting groups 4-15
+  conditioned on nano's sampled 0-3 stream (Libra's talker+predictor split; frames.pt reused
+  as-is, delay rows in, delay semantics in trainer + `scripts/eval_res.py`). Trained 42 M
+  (dim384) and 20 M (dim256) x 6 layers, 2 ep each (37/25 min on z270). Results (200-ruler):
+  * crispness vs teacher decode (alignment-free log-mel envelope distance, `scripts/res_quality.py`):
+    **56.9 -> 41.8 (-27 %)** — user ears: "some improvement" ✓
+  * WER: **10.21 -> 19.1 %** (42 M); 18.3 % (20 M). Temperature sweep t=0.7/0.3/0.05:
+    19.1/19.5/19.3 % — temperature-invariant, so the damage is CONTENT not sampling
+    => exposure bias: trainer only ever saw clean teacher 0-3 rows; at inference it faces
+    nano's sampled (slightly wrong) 0-3 plus its own misaligned residual history, and the
+    decoder punishes misaligned RVQ detail.
+  * size 42 -> 20 M: identical quality (envelope 41.77 vs 41.81, WER even a hair better)
+    => **19.4 M predictor is enough — Libra-scale confirmed**.
+  * ladder impact: NONE — 10.9 M ladder model stays frozen/valid; res is a post-hoc module,
+    no full retrain needed either way.
+  Next (v2): `--noise` flag (corrupt input 0-3 codes ~10 % during training = cheap
+  scheduled-sampling), ~1 h, host = 970M once w2's zh bucket closes ~Dec 20 midday. Adopt as
+  quality layer only if v2 reaches WER <= ~11 % while keeping the crispness win.
 - 2026-12-18 21:55 (**P10 VERDICT: data-NOVELTY pays - `nano10M_g4_all2` = 10.21 % full /
   10.40 % old-50 @t0.3**): 400 h corpus (dataall2, train 182,432) from scratch, 152,020 steps,
   best val 3.9864 near schedule end, 7.8 h wall on the 2080 Ti (360-373 steps/min measured -
