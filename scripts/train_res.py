@@ -42,17 +42,18 @@ NROW_MAX = 300  # T <= 150 frames (12 s) + 16 delay rows
 
 class Store(Dataset):
     def __init__(self, data_dir: str, ids: list[str]):
-        from nano.data import delay_matrix
+        # frames.pt stores the DELAY-PATTERN rows already (data.py docstring:
+        # "codes": LongTensor (T+16, 16) D matrix) — DO NOT shift twice.
         frames = {e["id"]: e["codes"] for e in torch.load(Path(ROOT, data_dir) / "frames.pt",
                                                           weights_only=False, map_location="cpu")}
         self.rows = []
         for i in ids:
             if i not in frames:
                 continue
-            c = frames[i]
-            if c.shape[0] + 16 > NROW_MAX:
+            r = frames[i].to(torch.int64)
+            if r.shape[0] > NROW_MAX:
                 continue
-            self.rows.append(delay_matrix(np.asarray(c)).to(torch.int64))
+            self.rows.append(r)
 
     def __len__(self):
         return len(self.rows)
@@ -86,7 +87,8 @@ class Res(torch.nn.Module):
         B, P, _ = D.shape
         x = sum(self.emb[g](D[:, :, g]) for g in range(16))
         x = x + self.pos(torch.arange(P, device=D.device))
-        h = self.norm(self.tf(x, is_causal=True))
+        mask = torch.triu(torch.ones(P, P, dtype=torch.bool, device=D.device), 1)  # torch 2.6: is_causal hint unsupported here
+        h = self.norm(self.tf(x, mask=mask))
         return [proj(h) for proj in self.out_proj]
 
 
@@ -94,10 +96,10 @@ def loss_of(logits, D):
     """Input rows D[:, :-1], targets D[:, 1:, 4:16]; CE only on real-code spans."""
     T = (D[:, :, 0] != 0).sum(dim=1)  # col-0 row is EOS(0) exactly for rows >= T
     tgt_all, tot, cnt = D[:, 1:], 0.0, 0
-    r = torch.arange(tgt_all.shape[1], device=D.device)[:, None]  # target row index p+1
+    r = torch.arange(tgt_all.shape[1], device=D.device)[None, :]  # target row index p+1, (1,P-1)
     for j, g in enumerate(range(4, 16)):
         tgt = tgt_all[:, :, g]
-        valid = (r - g >= 0) & (r - g < T[None, :])
+        valid = (r - g >= 0) & (r - g < T[:, None])
         lg = logits[j][:, :-1]
         tg = torch.where(valid, tgt, torch.full_like(tgt, -1))
         tot = tot + F.cross_entropy(lg.reshape(-1, lg.shape[-1]).float(),
