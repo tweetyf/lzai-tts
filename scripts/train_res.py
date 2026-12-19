@@ -77,7 +77,7 @@ class Res(torch.nn.Module):
         self.emb = torch.nn.ModuleList([torch.nn.Embedding(nc, dim) for nc in n_codes])
         self.pos = torch.nn.Embedding(NROW_MAX, dim)
         layer = torch.nn.TransformerEncoderLayer(dim, heads, ff, dropout=0.0, norm_first=True,
-                                                 batch_first=True, activation=F.gelu, norm_shape=ff)
+                                                 batch_first=True, activation=F.gelu)  # no norm_shape: absent in torch 2.6
         self.tf = torch.nn.TransformerEncoder(layer, layers)
         self.norm = torch.nn.LayerNorm(dim)
         self.out_proj = torch.nn.ModuleList([torch.nn.Linear(dim, n_codes[g]) for g in range(4, 16)])
