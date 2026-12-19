@@ -142,6 +142,18 @@ consolidated into corpus-libra-all and deleted; ruler grew 50→200 utts, noise 
 
 ## Log
 
+- 2026-12-18 evening (**`nano10M_g4_all2` control run DONE** 152,040 steps/20 ep at 20:24,
+  7.8 h wall — 360-373 steps/min, way faster than old-era ETA guesses):
+  * val CE fell monotonically to the end: best **3.9864** near the finish, no overfit plateau
+    at all (P9's 4.09-floor-at-188k on dataall was DATA starvation, not a training pathology -
+    400 h just keeps paying). eval_log/loss curve/`vocab.json` in `models/runs/nano10M_g4_all2/`.
+  * GOTCHA: `nano/sample.py` loads `vocab.json` from the CKPT's parent dir - the eval chain
+    died because I rsynced only best.pt. Fix = rsync whole small files set (vocab.json +
+    logs, ~KB-MB). Rerun launched manually at 21:35 (970M sampling + whisper CPU,
+    MEANCODES=dataall2/mean_codes.npy REFS=dataall2/refs.tsv, log /tmp/opencode/all2_eval2.log).
+    Verdict (200-ruler WER @t0.3) expected ~23:15.
+  * zh1: 100,647/220,000 @ 21/min (w1+w2); w2 bucket closes ~Dec 20 morning.
+
 - 2026-12-18 ~13:15 (user: free the 2080 Ti -> EN control run starts): killed w0's zh worker
   at 53,870 utts (loop pid 2029148 before python 2029151 - retry-loop-first, no respawn),
   GPU0 idle, M6000+970M keep synthesizing. Launched the from-scratch control on z270 GPU0:
