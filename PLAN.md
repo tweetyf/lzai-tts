@@ -142,6 +142,16 @@ consolidated into corpus-libra-all and deleted; ruler grew 50→200 utts, noise 
 
 ## Log
 
+- 2026-12-18 21:55 (**P10 VERDICT: data-NOVELTY pays - `nano10M_g4_all2` = 10.21 % full /
+  10.40 % old-50 @t0.3**): 400 h corpus (dataall2, train 182,432) from scratch, 152,020 steps,
+  best val 3.9864 near schedule end, 7.8 h wall on the 2080 Ti (360-373 steps/min measured -
+  earlier multi-day ETAs were wildly conservative). vs P9 (130 h, best 11.92): **-1.71 pp
+  full / -2.89 pp old-50, both rulers agree => real**. alpha_data for 130->400 h = 0.14
+  (half the 74->130 slope): novel data pays with diminishing returns; next quality axis is
+  capacity/residual-groups, not another data triple. README table + scaling paragraph updated.
+  Eval artifacts: samples/all2_ruler/ + wer.json (untracked), run folder models/runs/
+  nano10M_g4_all2/ (vocab+logs now synced to BOTH hosts - gotcha logged earlier today).
+
 - 2026-12-18 evening (**`nano10M_g4_all2` control run DONE** 152,040 steps/20 ep at 20:24,
   7.8 h wall — 360-373 steps/min, way faster than old-era ETA guesses):
   * val CE fell monotonically to the end: best **3.9864** near the finish, no overfit plateau
