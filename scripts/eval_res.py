@@ -37,7 +37,8 @@ def build_known(code03: np.ndarray) -> torch.Tensor:
     C = np.concatenate([code03.astype(np.int64) + 2, np.zeros((16, 4), np.int64)])
     p = np.arange(T + 16)[:, None]
     g = np.arange(4)[None, :]
-    vals = C[np.clip(p - g, 0, T + 15)]
+    idx = np.clip(p - g, 0, T + 15)
+    vals = np.take_along_axis(C, np.broadcast_to(idx, (T + 16, 4)), axis=0)
     return torch.from_numpy(np.where(p - g < 0, DPAD, vals)).to(torch.int64)
 
 
