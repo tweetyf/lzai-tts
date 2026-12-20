@@ -92,6 +92,16 @@ class Res(torch.nn.Module):
         return [proj(h) for proj in self.out_proj]
 
 
+def corrupt(D, p):
+    """scheduled-sampling-lite: replace ~p of the REAL input codes with uniform
+    random ids (structural DPAD/EOS entries, id < 2, stay untouched). Targets in
+    loss_of stay clean — the model learns to predict truth from noisy history,
+    which is exactly the inference situation (nano's sampled 0-3 + own preds)."""
+    flip = (torch.rand(D.shape[:2] + (1,), device=D.device) < p).expand(D.shape)
+    rnd = 2 + torch.randint(2048, D.shape, device=D.device)
+    return torch.where((D >= 2) & flip, rnd, D)
+
+
 def loss_of(logits, D):
     """Input rows D[:, :-1], targets D[:, 1:, 4:16]; CE only on real-code spans."""
     T = (D[:, :, 0] != 0).sum(dim=1)  # col-0 row is EOS(0) exactly for rows >= T
@@ -117,6 +127,8 @@ def main():
     ap.add_argument("--dim", type=int, default=512)
     ap.add_argument("--layers", type=int, default=6)
     ap.add_argument("--out", default="models/runs/res415")
+    ap.add_argument("--noise", type=float, default=0.0,
+                    help="per-code input corruption prob (exposure-bias fix), e.g. 0.1")
     ap.add_argument("--smoke", action="store_true")
     args = ap.parse_args()
 
@@ -156,7 +168,8 @@ def main():
     for ep in range(args.epochs):
         for D in dl:
             Dd = D.to(dev)
-            loss = loss_of(model(Dd), Dd)
+            Din = corrupt(Dd, args.noise) if args.noise else Dd
+            loss = loss_of(model(Din), Dd)
             opt.zero_grad(set_to_none=True)
             loss.backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
