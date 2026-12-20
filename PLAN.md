@@ -142,6 +142,14 @@ consolidated into corpus-libra-all and deleted; ruler grew 50→200 utts, noise 
 
 ## Log
 
+- 2026-12-20 16:1x (**P11 CLOSED - res predictor NOT adopted**): noise-augmented v2/v3 trained
+  (20 M, --noise 0.1/0.3, x811 970M). WER trend 18.27 -> 15.63 -> 15.86 (plateau), envelope
+  45.8/45.7 (crispness win vs mean-fill holds at -20 % but slightly below clean-trained v1).
+  Decision gate was WER <= ~11 %: not met, trend flat at p=0.3, and crispness degrades with p.
+  Conclusion: next-code CE on residual groups does NOT equal decoder-preferred residuals;
+  closing the gap needs training on nano's own sampled streams (true scheduled sampling,
+  requires 182k nano-sampled 0-3 corpora - expensive) - not worth it against the ladder's
+  10.21 % mean-fill baseline. Bolt-on modules stay experimental; ladder unchanged.
 - 2026-12-19 02:5x (**P11 res-predictor pilot verdict**): bolt-on stage predicting groups 4-15
   conditioned on nano's sampled 0-3 stream (Libra's talker+predictor split; frames.pt reused
   as-is, delay rows in, delay semantics in trainer + `scripts/eval_res.py`). Trained 42 M
