@@ -142,6 +142,16 @@ consolidated into corpus-libra-all and deleted; ruler grew 50→200 utts, noise 
 
 ## Log
 
+- 2026-12-20 22:50 (**P12 BILINGUAL flagship launched**, z270 2080 Ti): zh1 frozen at 213,470
+  synthesis rows (97.0 %; tail ~6.5 k deferred to a later dataall3b) -> merged as prefix `z`
+  (895 dedupe drops) -> **corpus-libra-all = 438,169 rows** -> `dataall3`: kept **402,285 utts
+  = 734.8 h** (dropped 35,884 = 8.2 %), cps_by_lang en 14.25 / zh 3.93 (sanity OK), train/val
+  382,171 / 20,114. Run = nano10M g4 from scratch, **11.811 M params** (Hanzi vocab grew it vs
+  10.93 M EN-only, still under 15 M budget), 20 ep = 318,480 steps. Measured clean-GPU speed
+  ~33 ktok/s -> ETA ~16 h (finish ~Dec 21 15:00), then dual eval: en 200-ruler + zh 50-ruler.
+  Ops notes: (a) pkill via ssh sh -c self-killed the chain shell when the pattern matched the
+  shell's own cmdline - orphan pythons survived, kill by PID instead; (b) the silent stall of
+  the Dec-20 relay chain B = same subshell-mystery, fired manually at 16:11.
 - 2026-12-20 16:1x (**P11 CLOSED - res predictor NOT adopted**): noise-augmented v2/v3 trained
   (20 M, --noise 0.1/0.3, x811 970M). WER trend 18.27 -> 15.63 -> 15.86 (plateau), envelope
   45.8/45.7 (crispness win vs mean-fill holds at -20 % but slightly below clean-trained v1).
