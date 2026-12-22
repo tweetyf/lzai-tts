@@ -142,6 +142,16 @@ consolidated into corpus-libra-all and deleted; ruler grew 50→200 utts, noise 
 
 ## Log
 
+- 2026-12-21 19:4x (**P12 BILINGUAL VERDICT + P13 launch**): `nano10M_g4_dataall3` (735 h,
+  11.81M, 20 ep/318k steps, best val CE 3.9431) dual-evaluated: **EN ruler 13.57 %**
+  (+3.36 pp vs the 10.21 % EN-only record = the price of Chinese at fixed 11.8M params) and
+  **ZH 50-ruler CER 9.09 %** — first-ever Chinese score from the ladder, from scratch, zero
+  zh-specific design (worst utt 29 %, top failures t040/t018). zh1 tail closed the corpus:
+  corpus-libra-all = 445,568 rows FINAL, dataall3b = 409,607 utts = 748.8 h (tracked).
+  P13 launched 19:43 on the 2080 Ti: `nano30M` (new variant d384/18L/GQA16-4/ff1536/rank128
+  = 30.52M, budget raised 15M->32M per user), dataall3b, **40 epochs** = 648,560 steps
+  (~140 steps/min measured -> ETA ~Dec 25 01:00). Question it answers: is the +3.4 pp a
+  capacity tax (recoverable at 30M) or a dilution tax (not)?
 - 2026-12-20 22:50 (**P12 BILINGUAL flagship launched**, z270 2080 Ti): zh1 frozen at 213,470
   synthesis rows (97.0 %; tail ~6.5 k deferred to a later dataall3b) -> merged as prefix `z`
   (895 dedupe drops) -> **corpus-libra-all = 438,169 rows** -> `dataall3`: kept **402,285 utts
