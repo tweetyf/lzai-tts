@@ -68,6 +68,9 @@ VARIANTS: dict[str, VariantSpec] = {
     # ~10.9M total (9.9M core w/ 22 h vocab; grows a hair with 4x vocab) — the next
     # rung for the 88 h corpus (PLAN P6): 256->... d288/12L, GQA 16q/4kv, budget 400k steps.
     "nano10M": VariantSpec(288, 12, 16, 4, 1024, 128, 4),
+    # ~30.5M — capacity-rung test after the bilingual 11.8M run cost +3.4pp EN WER
+    # (P13 2026-12-21, user call: ~30M on dataall3b, 40 ep; d384/18L is the rung)
+    "nano30M": VariantSpec(384, 18, 16, 4, 1536, 128, 4),
 }
 
 

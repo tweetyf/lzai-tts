@@ -119,7 +119,7 @@ def main() -> None:
     cfg.dropout = args.dropout
     model = NanoTTS(cfg).to(DEVICE)
     n_par = model.n_params()
-    budget = {"nano3M": 4e6, "nano10M": 1.5e7}[args.variant]
+    budget = {"nano3M": 4e6, "nano10M": 1.5e7, "nano30M": 3.2e7}[args.variant]
     print(f"variant={args.variant} groups={cfg.groups} params={n_par/1e6:.3f}M "
           f"(budget {budget/1e6:.2f}M, {'OK' if n_par <= budget else 'OVER — shrink rank/layers'})")
     if n_par > budget:
