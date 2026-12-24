@@ -142,6 +142,17 @@ consolidated into corpus-libra-all and deleted; ruler grew 50→200 utts, noise 
 
 ## Log
 
+- 2026-12-24 18:0x (**P13 VERDICT: capacity tax, not dilution — `nano30M_g4_dataall3b`**):
+  648,560 steps/40 ep in 69 h (154-168 steps/min steady), best val CE **3.8617** (-0.081 vs
+  P12 on the matched split). Dual eval: **EN ruler 10.85 %** (vs 13.57 % bilingual-11.8M:
+  -2.7 pp, recovering 80 % of the bilingual penalty; +0.64 pp vs the EN-only record 10.21 %
+  = inside the +-1 pp ruler noise band) and **ZH CER 6.49 %** (-2.6 pp / -28 % vs 9.09 %).
+  => Bilingual at 2.6x params is essentially FREE for EN and big-positive for ZH. Scaling
+  note: alpha between 11.8M (13.57) and 30.5M (10.85) on the bilingual axis ~= 0.79 steeper
+  than the old EN-only alpha_params (0.16-0.48)?? - treat as one datapoint, but it says
+  CAPACITY was the binding constraint, echoing P10's "no data floor" lesson. New overall
+  record holder. Next candidates (user pick): 30M EN-only control (clean decomposition),
+  60M rung, or zh ruler enlarged to 200 utts to sharpen the CER ruler (it is +-2 pp at n=50).
 - 2026-12-21 19:4x (**P12 BILINGUAL VERDICT + P13 launch**): `nano10M_g4_dataall3` (735 h,
   11.81M, 20 ep/318k steps, best val CE 3.9431) dual-evaluated: **EN ruler 13.57 %**
   (+3.36 pp vs the 10.21 % EN-only record = the price of Chinese at fixed 11.8M params) and
